@@ -1,12 +1,14 @@
 package com.comraid.android.internal
 
 import android.Manifest
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Build
+import android.os.Bundle
 import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -18,6 +20,7 @@ import java.net.URL
 import kotlin.concurrent.thread
 
 internal object RemoteNotificationDisplay {
+  private const val EXTRA_DELIVERY_ID = "comraid.deliveryId"
   private const val IMAGE_TIMEOUT_MS = 10_000
   private const val IMAGE_MAX_BYTES = 5 * 1024 * 1024
   private const val IMAGE_MAX_EDGE_PX = 1440
@@ -48,10 +51,16 @@ internal object RemoteNotificationDisplay {
   ) {
     val display = PushPayload.display(data)
     val title = display.title.ifBlank { return }
+    // A Countdown Notification that arrives after its end is never shown.
+    if (display.countdownEndsAt != null && display.countdownEndsAt <= System.currentTimeMillis()) return
     val body = display.body
     val channelId = NotificationChannels.resolveChannelId(context, configuration, display.androidChannelId)
     val deliveryId = data["cr_delivery_id"] ?: "comraid-remote"
     val notificationId = deliveryId.hashCode() and Int.MAX_VALUE
+
+    // Same semantics as FCM `android.notification.tag`: a newer push in the thread replaces the older one.
+    val postTag = display.threadId
+    val postId = if (postTag != null) 0 else notificationId
 
     val contentIntent = PendingIntent.getActivity(
       context,
@@ -91,11 +100,22 @@ internal object RemoteNotificationDisplay {
       builder.setStyle(NotificationCompat.BigTextStyle().bigText(body))
     }
 
+    data["cr_delivery_id"]?.trim()?.takeIf { it.isNotEmpty() }?.let { id ->
+      builder.addExtras(Bundle().apply { putString(EXTRA_DELIVERY_ID, id) })
+    }
+    val pinned = display.pinnedUntil != null && display.pinnedUntil > System.currentTimeMillis()
+
     PushPayload.actions(data).forEach { action ->
       val actionIntent = PendingIntent.getActivity(
         context,
         (deliveryId + action.id).hashCode() and Int.MAX_VALUE,
-        ComraidNotificationOpenActivity.contentIntent(context, data, actionId = action.id),
+        ComraidNotificationOpenActivity.contentIntent(context, data, actionId = action.id).apply {
+          // Android only auto-cancels on a body tap; a Pinned one must also go on a button tap.
+          if (pinned) {
+            putExtra(ComraidNotificationOpenActivity.EXTRA_REMOVE_ID, postId)
+            putExtra(ComraidNotificationOpenActivity.EXTRA_REMOVE_TAG, postTag)
+          }
+        },
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
       )
       builder.addAction(actionIconResId(context, action.icon), action.text, actionIntent)
@@ -107,14 +127,22 @@ internal object RemoteNotificationDisplay {
     ) {
       return
     }
-    // Same semantics as FCM `android.notification.tag`: a newer push in the thread replaces the older one.
-    val manager = NotificationManagerCompat.from(context)
-    val tag = display.threadId
-    if (tag != null) {
-      manager.notify(tag, 0, builder.build())
-    } else {
-      manager.notify(notificationId, builder.build())
-    }
+    // Read the clock again: loading the image above takes time.
+    val now = System.currentTimeMillis()
+    if (display.countdownEndsAt != null && display.countdownEndsAt <= now) return
+    // The countdown end replaces the pinned limit.
+    val expiresAt = display.countdownEndsAt ?: display.pinnedUntil?.takeIf { it > now }
+    NotificationOptions.apply(builder, pinned, display.countdownEndsAt, expiresAt, now)
+    NotificationManagerCompat.from(context).notify(postTag, postId, builder.build())
+    NotificationOptions.armExpiry(context, postTag, postId, expiresAt)
+  }
+
+  /** Removes the shown push of a Delivery. Does nothing when it is not on screen. */
+  fun remove(context: Context, deliveryId: String) {
+    val manager = context.getSystemService(NotificationManager::class.java) ?: return
+    manager.activeNotifications
+      .filter { it.notification.extras.getString(EXTRA_DELIVERY_ID) == deliveryId }
+      .forEach { NotificationOptions.cancel(context, it.tag, it.id) }
   }
 
   /** Host drawable named by `content.push.actions[].icon`, or 0 (text-only button) when absent. */

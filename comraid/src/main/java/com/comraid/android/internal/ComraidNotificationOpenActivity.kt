@@ -32,12 +32,17 @@ class ComraidNotificationOpenActivity : Activity() {
     val actionId = intent.getStringExtra(EXTRA_ACTION_ID)?.takeIf { it.isNotBlank() }
     // Prefer the configured runtime queue; ackContext covers opens before configure().
     ComRaid.handleNotificationOpen(data, actionId, coldStart = false, ackContext = this)
+    if (intent.hasExtra(EXTRA_REMOVE_ID)) {
+      NotificationOptions.cancel(this, intent.getStringExtra(EXTRA_REMOVE_TAG), intent.getIntExtra(EXTRA_REMOVE_ID, 0))
+    }
     launchApp(this, data)
   }
 
   companion object {
     const val EXTRA_ACTION_ID = "com.comraid.open.action_id"
     const val EXTRA_DATA_JSON = "com.comraid.open.data_json"
+    internal const val EXTRA_REMOVE_ID = "com.comraid.open.remove_id"
+    internal const val EXTRA_REMOVE_TAG = "com.comraid.open.remove_tag"
 
     fun contentIntent(
       context: Context,

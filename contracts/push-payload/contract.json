@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "reserved_prefix": "cr_",
   "reservation_rule": "Any data key with the cr_ prefix is reserved. Only ComRaid writes Reserved keys. The API rejects caller-supplied cr_ keys in Message create, Draft save, and Test send; pushsend assemble also drops caller Attribution keys before the Provider adapters write.",
   "fcm_covers": "android_only",
@@ -140,6 +140,28 @@
         "fcm_data": "when priority is normal",
         "apns_alert": "never",
         "apns_data_only": "never"
+      }
+    },
+    {
+      "name": "cr_countdown_ends_at",
+      "kind": "presentation_hint",
+      "meaning": "End moment of a Countdown Notification. Android shows a countdown; iOS only exposes it.",
+      "encoding": "Unix epoch milliseconds, decimal string",
+      "presence": {
+        "fcm_data": "when set",
+        "apns_alert": "when set",
+        "apns_data_only": "when set"
+      }
+    },
+    {
+      "name": "cr_pinned_until",
+      "kind": "presentation_hint",
+      "meaning": "Presence marks a Pinned Notification; the value is when the pin ends. iOS only exposes it.",
+      "encoding": "Unix epoch milliseconds, decimal string",
+      "presence": {
+        "fcm_data": "when set",
+        "apns_alert": "when set",
+        "apns_data_only": "when set"
       }
     },
     {

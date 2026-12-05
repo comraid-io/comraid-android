@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "comraid-android"
 include(":comraid")
+include(":example")

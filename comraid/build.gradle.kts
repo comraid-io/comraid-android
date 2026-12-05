@@ -3,7 +3,7 @@ plugins {
   id("com.vanniktech.maven.publish") version "0.34.0"
 }
 
-group = "com.comraid"
+group = "io.comraid"
 version = "0.1.0"
 
 val signingInMemoryKey: Provider<String> =
@@ -44,8 +44,8 @@ dependencies {
 }
 
 mavenPublishing {
-  // Coordinates kept as com.comraid:comraid:0.1.0 (groupId / artifactId / version).
-  coordinates("com.comraid", "comraid", version.toString())
+  // Coordinates kept as io.comraid:comraid:0.1.0 (groupId / artifactId / version).
+  coordinates("io.comraid", "comraid", version.toString())
 
   publishToMavenCentral()
 
@@ -101,7 +101,7 @@ tasks.register("validateMavenCentralBundle") {
   dependsOn("publishMavenPublicationToLocalTestRepository")
   doLast {
     val versionDir =
-      layout.buildDirectory.dir("repo/com/comraid/comraid/$version").get().asFile
+      layout.buildDirectory.dir("repo/io/comraid/comraid/$version").get().asFile
     require(versionDir.isDirectory) { "Missing published version dir: $versionDir" }
 
     val required =
@@ -122,7 +122,7 @@ tasks.register("validateMavenCentralBundle") {
       "<name>MIT License</name>",
       "<connection>scm:git:git://github.com/comraid-io/comraid-android.git</connection>",
       "<id>comraid</id>",
-      "<groupId>com.comraid</groupId>",
+      "<groupId>io.comraid</groupId>",
       "<artifactId>comraid</artifactId>",
     ).forEach { needle ->
       require(pom.contains(needle)) { "POM missing required metadata: $needle" }

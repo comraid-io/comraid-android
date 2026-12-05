@@ -1,0 +1,5 @@
+# Local ComRaid config (copy from comraid.properties.example)
+comraid.properties
+
+# Your Firebase config. Never commit it.
+google-services.json

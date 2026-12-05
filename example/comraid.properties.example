@@ -1,0 +1,8 @@
+# Copy to comraid.properties (gitignored) and fill in, then rebuild.
+
+# Publishable App ID of your Project.
+comraid.appId=cr_app_replace_me
+
+# API base URL. 10.0.2.2 is the emulator's alias for your computer's localhost.
+# Cleartext http works in debug builds only.
+comraid.apiBaseUrl=http://10.0.2.2:8080

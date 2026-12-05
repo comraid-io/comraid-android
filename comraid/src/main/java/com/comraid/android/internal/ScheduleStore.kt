@@ -44,6 +44,8 @@ internal class ScheduleStore(private val blob: JsonBlobStore) {
     put("body", request.notification.body)
     put("channelId", request.notification.channelId)
     put("data", JSONObject(request.notification.data))
+    put("pinned", request.notification.pinned)
+    put("pinnedDurationMillis", request.notification.pinnedDurationMillis)
     put("triggerAtMillis", request.triggerAtMillis)
     put("precision", request.precision.name)
     put("fallbackPolicy", request.fallbackPolicy.name)
@@ -61,6 +63,11 @@ internal class ScheduleStore(private val blob: JsonBlobStore) {
         body = value.getString("body"),
         channelId = value.optString("channelId").takeIf { it.isNotBlank() && it != "null" },
         data = data,
+        pinned = value.optBoolean("pinned", false),
+        pinnedDurationMillis = value.optLong(
+          "pinnedDurationMillis",
+          ComRaidNotification.DEFAULT_PINNED_DURATION_MILLIS,
+        ),
       ),
       triggerAtMillis = value.getLong("triggerAtMillis"),
       precision = SchedulePrecision.valueOf(value.getString("precision")),

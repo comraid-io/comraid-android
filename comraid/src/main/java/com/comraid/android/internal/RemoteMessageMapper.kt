@@ -25,6 +25,8 @@ internal object RemoteMessageMapper {
       threadId = display.threadId,
       androidChannelId = display.androidChannelId,
       priority = display.priority,
+      countdownEndsAt = display.countdownEndsAt,
+      pinnedUntil = display.pinnedUntil,
     )
   }
 
@@ -57,6 +59,8 @@ internal object RemoteMessageMapper {
       event.badge?.let { put("cr_badge", it.toString()) }
       event.threadId?.let { put("cr_thread_id", it) }
       event.androidChannelId?.let { put("cr_android_channel_id", it) }
+      event.countdownEndsAt?.let { put("cr_countdown_ends_at", it.toString()) }
+      event.pinnedUntil?.let { put("cr_pinned_until", it.toString()) }
       put("cr_priority", if (event.priority.trim().lowercase() == "normal") "normal" else "high")
       putAll(event.data)
     }
