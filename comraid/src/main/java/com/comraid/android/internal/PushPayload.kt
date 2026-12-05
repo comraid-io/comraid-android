@@ -26,6 +26,8 @@ internal data class PushDisplay(
   /** Android notification tag: a newer push with the same thread replaces the older one. */
   val threadId: String? = null,
   val highPriority: Boolean = true,
+  val countdownEndsAt: Long? = null,
+  val pinnedUntil: Long? = null,
 ) {
   /** `"high"` or `"normal"` for receive-event parity (ADR 0012). */
   val priority: String get() = if (highPriority) "high" else "normal"
@@ -50,6 +52,8 @@ internal object PushPayload {
     "cr_badge",
     "cr_thread_id",
     "cr_priority",
+    "cr_countdown_ends_at",
+    "cr_pinned_until",
     // Live activity keys (read by LiveUpdate, never shown as sender data).
     "cr_activity_id",
     "cr_activity_type",
@@ -100,8 +104,12 @@ internal object PushPayload {
       badge = data["cr_badge"]?.trim()?.toIntOrNull()?.takeIf { it >= 0 },
       threadId = data["cr_thread_id"]?.trim()?.takeIf { it.isNotEmpty() },
       highPriority = data["cr_priority"]?.trim()?.lowercase() != "normal",
+      countdownEndsAt = epochMillis(data["cr_countdown_ends_at"]),
+      pinnedUntil = epochMillis(data["cr_pinned_until"]),
     )
   }
+
+  private fun epochMillis(raw: String?): Long? = raw?.trim()?.toLongOrNull()?.takeIf { it > 0 }
 
   /**
    * `res/raw` resource name for a sound (`chime.wav` → `chime`), matching FCM `android.notification.sound`.

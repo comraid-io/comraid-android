@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Local Maven Central dry-run for com.comraid:comraid.
+# Local Maven Central dry-run for io.comraid:comraid.
 # - Rejects alpha/deprecated pins in the release classpath
 # - publishToMavenLocal
 # - Signed Central-shaped bundle validation under comraid/build/repo
@@ -55,4 +55,4 @@ run_publish :comraid:publishToMavenLocal --quiet
 echo "==> validateMavenCentralBundle (localTest repo)"
 run_publish :comraid:validateMavenCentralBundle
 
-echo "OK: Maven Central dry-run passed for com.comraid:comraid:0.1.0"
+echo "OK: Maven Central dry-run passed for io.comraid:comraid:0.1.0"

@@ -24,6 +24,7 @@ import com.comraid.android.internal.HttpTransport
 import com.comraid.android.internal.LiveUpdateDismissal
 import com.comraid.android.internal.LiveUpdateNotifier
 import com.comraid.android.internal.LiveUpdateReports
+import com.comraid.android.internal.LocalNotifications
 import com.comraid.android.internal.MobileApiClient
 import com.comraid.android.internal.NotificationChannels
 import com.comraid.android.internal.NotificationScheduler
@@ -66,6 +67,7 @@ fun interface TokenRefreshListener {
 
 object ComRaid {
   private const val PERMISSION_REQUEST_CODE = 24_601
+  private const val MAX_COUNTDOWN_MILLIS = 24 * 60 * 60 * 1000L
   private val lock = Any()
   @Volatile private var runtime: Runtime? = null
   @Volatile private var permissionCallback: ((Boolean) -> Unit)? = null
@@ -357,6 +359,17 @@ object ComRaid {
     val payload = RemoteMessageMapper.toPayload(event)
     NotificationChannels.ensureDefault(ctx, configuration)
     RemoteNotificationDisplay.show(ctx, configuration, payload)
+  }
+
+  /**
+   * Removes a shown push from the notification shade. [id] is the receive event's `deliveryId`.
+   * Does nothing when it is not showing. Test sends have no delivery id. For Local notifications
+   * use [cancel].
+   */
+  fun removeNotification(id: String) {
+    val ctx = applicationContext ?: throw ComRaidException.NotConfigured()
+    if (id.isBlank()) return
+    RemoteNotificationDisplay.remove(ctx, id.trim())
   }
 
   /**
@@ -736,6 +749,7 @@ object ComRaid {
     val scheduler = current.scheduler ?: throw ComRaidException.NotConfigured()
     val store = current.scheduleStore ?: throw ComRaidException.NotConfigured()
     require(request.notification.id.isNotBlank()) { "Notification id must not be blank" }
+    validatePinned(request.notification)
     if (request.triggerAtMillis <= clock()) {
       throw ComRaidException.InvalidSchedule("triggerAtMillis must be in the future")
     }
@@ -744,13 +758,21 @@ object ComRaid {
     return result
   }
 
+  /**
+   * Starts a timer that posts a Local notification when it ends. With [showCountdown] a live
+   * countdown notification shows while it runs (at most 24 hours).
+   */
   fun startTimer(
     notification: ComRaidNotification,
     durationMillis: Long,
     precision: SchedulePrecision = SchedulePrecision.INEXACT,
     fallbackPolicy: FallbackPolicy = FallbackPolicy.FAIL,
+    showCountdown: Boolean = false,
   ): ComRaidScheduleResult {
     if (durationMillis <= 0) throw ComRaidException.InvalidSchedule("durationMillis must be positive")
+    if (showCountdown && durationMillis > MAX_COUNTDOWN_MILLIS) {
+      throw ComRaidException.InvalidSchedule("A countdown can be at most 24 hours")
+    }
     val current = requireRuntime()
     val timerStore = current.timerStore ?: throw ComRaidException.NotConfigured()
     val triggerAtMillis = clock() + durationMillis
@@ -771,8 +793,14 @@ object ComRaid {
         remainingDurationMillis = durationMillis,
         precision = precision,
         fallbackPolicy = fallbackPolicy,
+        showCountdown = showCountdown,
       ),
     )
+    if (showCountdown) {
+      showCountdown(current, notification, result.triggerAtMillis)
+    } else {
+      removeCountdown(notification.id)
+    }
     return result
   }
 
@@ -795,6 +823,7 @@ object ComRaid {
     scheduler.cancel(id)
     scheduleStore.remove(id)
     timerStore.put(paused)
+    removeCountdown(id)
     return paused
   }
 
@@ -820,6 +849,7 @@ object ComRaid {
       remainingDurationMillis = remaining,
     )
     timerStore.put(resumed)
+    if (resumed.showCountdown) showCountdown(current, resumed.notification, result.triggerAtMillis)
     return resumed
   }
 
@@ -830,6 +860,7 @@ object ComRaid {
     val timerStore = current.timerStore ?: throw ComRaidException.NotConfigured()
     scheduler.cancel(id)
     scheduleStore.remove(id)
+    removeCountdown(id)
     val existing = timerStore.all().firstOrNull { it.id == id } ?: return
     timerStore.put(
       existing.copy(
@@ -845,12 +876,14 @@ object ComRaid {
     return timerStore.all()
   }
 
+  /** Cancels a pending Local notification or timer and removes it if it is already showing. */
   fun cancel(id: String) {
     val current = requireRuntime()
     val scheduler = current.scheduler ?: throw ComRaidException.NotConfigured()
     val store = current.scheduleStore ?: throw ComRaidException.NotConfigured()
     scheduler.cancel(id)
     store.remove(id)
+    applicationContext?.let { LocalNotifications.remove(it, id) }
     current.timerStore?.all()?.firstOrNull { it.id == id }?.let { existing ->
       current.timerStore.put(
         existing.copy(
@@ -873,6 +906,7 @@ object ComRaid {
 
   private fun restoreInternal() {
     val current = runtime ?: return
+    applicationContext?.let { LocalNotifications.restore(it, current.configuration, clock()) }
     val store = current.scheduleStore ?: return
     val scheduler = current.scheduler ?: return
     val now = clock()
@@ -911,6 +945,22 @@ object ComRaid {
   internal fun markDelivered(id: String) {
     runtime?.scheduleStore?.remove(id)
     runtime?.timerStore?.markCompleted(id)
+  }
+
+  private fun showCountdown(current: Runtime, notification: ComRaidNotification, endsAtMillis: Long) {
+    val context = applicationContext ?: return
+    LocalNotifications.showCountdown(context, current.configuration, notification, endsAtMillis, clock())
+  }
+
+  private fun removeCountdown(id: String) {
+    applicationContext?.let { LocalNotifications.removeCountdown(it, id) }
+  }
+
+  private fun validatePinned(notification: ComRaidNotification) {
+    if (!notification.pinned) return
+    if (notification.pinnedDurationMillis !in 1..ComRaidNotification.MAX_PINNED_DURATION_MILLIS) {
+      throw ComRaidException.InvalidSchedule("pinnedDurationMillis must be positive and at most 24 hours")
+    }
   }
 
   private fun validateConfiguration(configuration: ComRaidConfiguration) {

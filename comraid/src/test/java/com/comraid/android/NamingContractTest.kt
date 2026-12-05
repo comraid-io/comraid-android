@@ -15,11 +15,11 @@ class NamingContractTest {
   fun mavenAndNamespaceAreComraidOnly() {
     val buildScript = locate("comraid/build.gradle.kts", "build.gradle.kts")
     val text = buildScript.readText()
-    assertTrue("project group must be com.comraid", text.contains("group = \"com.comraid\""))
+    assertTrue("project group must be io.comraid", text.contains("group = \"io.comraid\""))
     assertTrue("namespace must be com.comraid.android", text.contains("namespace = \"com.comraid.android\""))
     assertTrue(
-      "Maven coordinates must stay com.comraid:comraid",
-      text.contains("coordinates(\"com.comraid\", \"comraid\""),
+      "Maven coordinates must stay io.comraid:comraid",
+      text.contains("coordinates(\"io.comraid\", \"comraid\""),
     )
     assertTrue("publishable version must be non-SNAPSHOT", text.contains("version = \"0.1.0\"") && !text.contains("SNAPSHOT"))
     assertFalse("legacy groupId com.comraide must be removed", text.contains("com.comraide"))

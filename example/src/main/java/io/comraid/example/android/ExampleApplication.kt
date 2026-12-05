@@ -1,0 +1,89 @@
+package io.comraid.example.android
+
+import android.app.Application
+import com.comraid.android.ComRaid
+import com.comraid.android.ComRaidConfiguration
+import com.comraid.android.InAppButton
+import com.comraid.android.InAppMessage
+import com.comraid.android.InAppMessageListener
+import com.comraid.android.RemoteMessageEvent
+import com.google.firebase.FirebaseApp
+
+class ExampleApplication : Application() {
+  /** False until comraid.properties holds an App ID; SDK calls are disabled until then. */
+  var comraidConfigured = false
+    private set
+
+  var firebaseConfigured = false
+    private set
+
+  private val openedDeliveries = mutableSetOf<String>()
+
+  override fun onCreate() {
+    super.onCreate()
+    // Null when the app was built without google-services.json.
+    firebaseConfigured = FirebaseApp.getApps(this).isNotEmpty()
+    if (!firebaseConfigured) {
+      EventLog.add("Firebase is not configured (no google-services.json): no push token")
+    }
+
+    val appId = BuildConfig.COMRAID_APP_ID
+    if (appId.isBlank() || appId.endsWith("replace_me")) {
+      EventLog.add("No App ID. Set comraid.appId in example/comraid.properties and rebuild")
+      return
+    }
+
+    // Listeners go first so a notification tap that started this process is not missed.
+    addListeners()
+    ComRaid.configure(
+      this,
+      ComRaidConfiguration(
+        appId = appId,
+        apiBaseUrl = BuildConfig.COMRAID_API_BASE_URL,
+        smallIconResourceId = R.drawable.ic_notification,
+      ),
+    )
+    comraidConfigured = true
+    EventLog.add("configure: ${BuildConfig.COMRAID_API_BASE_URL}")
+  }
+
+  private fun addListeners() {
+    ComRaid.addNotificationOpenedListener { onOpened(it) }
+    ComRaid.addForegroundMessageListener {
+      EventLog.add("received (foreground): title=${it.title} data=${it.data}")
+    }
+    ComRaid.addBackgroundMessageListener {
+      EventLog.add("received (background): title=${it.title} data=${it.data}")
+    }
+    ComRaid.addTokenRefreshListener { EventLog.add("push token refreshed") }
+    ComRaid.addInAppMessageListener(
+      object : InAppMessageListener {
+        override fun didDisplay(message: InAppMessage) {
+          EventLog.add("In-app message displayed: ${message.id}")
+        }
+
+        override fun didClick(message: InAppMessage, button: InAppButton) {
+          EventLog.add("In-app message click: ${button.id}")
+          button.deepLink?.let { route(it) }
+        }
+      },
+    )
+  }
+
+  private fun onOpened(event: RemoteMessageEvent) {
+    // A tap on an SDK-drawn Notification reaches this listener, then launches MainActivity with
+    // the same payload, which consumeLaunchIntent reports again. Handle each Delivery once.
+    val deliveryId = event.deliveryId
+    if (deliveryId != null && !openedDeliveries.add(deliveryId)) return
+    EventLog.add(
+      "opened: title=${event.title} deliveryId=$deliveryId actionId=${event.actionId} " +
+        "deepLink=${event.deepLink}",
+    )
+    event.deepLink?.let { route(it) }
+  }
+
+  /** The SDK never opens links itself. A real app would navigate to a screen here. */
+  fun route(deepLink: String) {
+    EventLog.add("route deep link: $deepLink")
+  }
+}

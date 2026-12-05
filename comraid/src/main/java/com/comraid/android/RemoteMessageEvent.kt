@@ -26,6 +26,10 @@ data class RemoteMessageEvent(
   val threadId: String? = null,
   val androidChannelId: String? = null,
   val priority: String = "high",
+  /** End of a Countdown Notification, Unix epoch milliseconds. Null when there is no countdown. */
+  val countdownEndsAt: Long? = null,
+  /** When a Pinned Notification stops being pinned, Unix epoch milliseconds. Null when not pinned. */
+  val pinnedUntil: Long? = null,
 )
 
 data class RemoteMessageAction(

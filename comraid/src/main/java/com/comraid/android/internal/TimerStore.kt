@@ -61,11 +61,14 @@ internal class TimerStore(private val blob: JsonBlobStore) {
     put("body", timer.notification.body)
     put("channelId", timer.notification.channelId)
     put("data", JSONObject(timer.notification.data))
+    put("pinned", timer.notification.pinned)
+    put("pinnedDurationMillis", timer.notification.pinnedDurationMillis)
     put("state", timer.state.name)
     put("targetAtMillis", timer.targetAtMillis ?: JSONObject.NULL)
     put("remainingDurationMillis", timer.remainingDurationMillis)
     put("precision", timer.precision.name)
     put("fallbackPolicy", timer.fallbackPolicy.name)
+    put("showCountdown", timer.showCountdown)
   }
 
   private fun decode(value: JSONObject): ComRaidTimer {
@@ -82,12 +85,18 @@ internal class TimerStore(private val blob: JsonBlobStore) {
         body = value.getString("body"),
         channelId = value.optString("channelId").takeIf { it.isNotBlank() && it != "null" },
         data = data,
+        pinned = value.optBoolean("pinned", false),
+        pinnedDurationMillis = value.optLong(
+          "pinnedDurationMillis",
+          ComRaidNotification.DEFAULT_PINNED_DURATION_MILLIS,
+        ),
       ),
       state = TimerState.valueOf(value.getString("state")),
       targetAtMillis = target,
       remainingDurationMillis = value.getLong("remainingDurationMillis"),
       precision = SchedulePrecision.valueOf(value.optString("precision", SchedulePrecision.INEXACT.name)),
       fallbackPolicy = FallbackPolicy.valueOf(value.optString("fallbackPolicy", FallbackPolicy.FAIL.name)),
+      showCountdown = value.optBoolean("showCountdown", false),
     )
   }
 

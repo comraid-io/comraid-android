@@ -136,6 +136,8 @@ class PushPayloadGoldenParseTest(private val goldenFile: File) {
         threadId = obj.nullableString("threadId"),
         androidChannelId = obj.nullableString("androidChannelId"),
         priority = obj.optString("priority", "high"),
+        countdownEndsAt = if (obj.isNull("countdownEndsAt")) null else obj.getLong("countdownEndsAt"),
+        pinnedUntil = if (obj.isNull("pinnedUntil")) null else obj.getLong("pinnedUntil"),
       )
     }
 

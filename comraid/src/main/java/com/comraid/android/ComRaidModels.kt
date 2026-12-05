@@ -35,7 +35,19 @@ data class ComRaidNotification(
   val body: String,
   val channelId: String? = null,
   val data: Map<String, String> = emptyMap(),
-)
+  /**
+   * Pinned Notification: ongoing until it is tapped, [pinnedDurationMillis] passes or your app
+   * cancels it. Best effort: Android 14+ lets the user swipe it away in most cases.
+   */
+  val pinned: Boolean = false,
+  /** How long a [pinned] notification stays once shown. Default 8 hours, at most 24 hours. */
+  val pinnedDurationMillis: Long = DEFAULT_PINNED_DURATION_MILLIS,
+) {
+  companion object {
+    const val DEFAULT_PINNED_DURATION_MILLIS: Long = 8 * 60 * 60 * 1000L
+    const val MAX_PINNED_DURATION_MILLIS: Long = 24 * 60 * 60 * 1000L
+  }
+}
 
 enum class SchedulePrecision { INEXACT, EXACT }
 
@@ -70,6 +82,8 @@ data class ComRaidTimer(
   val remainingDurationMillis: Long,
   val precision: SchedulePrecision = SchedulePrecision.INEXACT,
   val fallbackPolicy: FallbackPolicy = FallbackPolicy.FAIL,
+  /** True when the running timer shows a live countdown notification. */
+  val showCountdown: Boolean = false,
 )
 
 data class ComRaidCapabilities(

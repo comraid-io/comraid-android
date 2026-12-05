@@ -28,6 +28,7 @@ class ReadmeMethodReferenceParityTest {
       "getInitialNotification",
       "consumeLaunchIntent",
       "presentNotification",
+      "removeNotification",
       "setBackgroundHandlerRegistered",
       "login",
       "logout",

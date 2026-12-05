@@ -10,6 +10,16 @@
       android:noHistory="true"
       android:taskAffinity=""
       android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    <activity
+      android:name=".internal.ComraidLocalOpenActivity"
+      android:exported="false"
+      android:excludeFromRecents="true"
+      android:noHistory="true"
+      android:taskAffinity=""
+      android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    <receiver
+      android:name=".internal.ComraidNotificationStateReceiver"
+      android:exported="false" />
     <receiver
       android:name=".internal.ComraidAlarmReceiver"
       android:exported="false" />

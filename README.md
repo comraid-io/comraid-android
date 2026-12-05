@@ -1,6 +1,6 @@
 # ComRaid Android SDK
 
-Native Android SDK for push Subscriptions, remote notification display, delivery ACKs, and local timers. Vocabulary: **Endpoint** / **Subscription**, `external_user_id`, Identity verification **JWT** (`login(..., jwt)`), Contact **Attributes**, Subscription **Properties**. Maven coordinate: `com.comraid:comraid`.
+Native Android SDK for push Subscriptions, remote notification display, delivery ACKs, and local timers. Vocabulary: **Endpoint** / **Subscription**, `external_user_id`, Identity verification **JWT** (`login(..., jwt)`), Contact **Attributes**, Subscription **Properties**. Install from JitPack: see [Publishing](#publishing).
 
 Canonical docs (install, getting started, method reference): [docs.comraid.io/sdks/android](https://docs.comraid.io/sdks/android).
 
@@ -137,6 +137,12 @@ Reads `cr_*` extras from a system-tray / launcher launch intent, records opened,
 Posts a local tray item from title/body/actions (optional Data-only promotion). Body/action taps auto-ACK opened (with `actionId` for actions). Data-only Notifications are never auto-drawn on receive — call this when the app wants shade UI. Presentation fields travel on the event (`imageUrl`, `subtitle`, `sound`, `badge`, `threadId`, `androidChannelId`, `priority`), so either form keeps them. Android trays never draw `subtitle`; on Android 8+ the category channel decides sound and importance (ADR 0012).
 
 **Returns:** `Unit`. Requires prior `configure` (or persisted SdkConfigStore).
+
+#### `removeNotification(id: String)`
+
+Removes a shown push from the notification shade. `id` is the receive event's `deliveryId`. Does nothing when that Delivery is not showing (including when a newer push with the same `threadId` replaced it). Test sends have no delivery id. For Local notifications use `cancel`.
+
+**Returns:** `Unit`. Requires prior `configure`.
 
 `ComRaidConfiguration.displayForegroundNotifications` (default `true`) controls whether non–data-only alerts are shown by the SDK in the foreground; set `false` to handle alerts only via receive listeners.
 
@@ -364,6 +370,32 @@ The Live activities showing on this device as ongoing live updates, as `ComRaidL
 
 End a showing Live activity from your app. It disappears at once and stays off this device; ComRaid is told it ended here, in the background. Returns `false` when it is not showing. The activity itself goes on for the Contact's other devices until your server ends it.
 
+### Countdown and Pinned notifications
+
+Both are one-shot options on a notification: they cannot be updated after sending (use a Live activity for that).
+
+- **Countdown:** a live countdown to an end moment; the notification is removed at zero. Pushes set it with `content.push.countdown`. A push that arrives after the end is acknowledged delivered but not shown. Android 6 shows no ticking time.
+- **Pinned:** ongoing until it is tapped (body or action button), its time limit passes (default 8 hours, at most 24) or your app removes it. Best effort: Android 14 and later let the user swipe it away in most cases, and the SDK does not post it again. Pushes set it with `content.push.pinned`.
+- **Combined:** the countdown end replaces the pinned limit.
+- **Receive events:** `RemoteMessageEvent.countdownEndsAt` and `pinnedUntil` (`Long?`, Unix epoch milliseconds). Data-only Notifications apply them when you call `presentNotification`.
+- **Local notifications:** `ComRaidNotification(pinned = true, pinnedDurationMillis = …)` and `startTimer(..., showCountdown = true)`. Local countdowns and Pinned notifications survive reboot.
+
+```kotlin
+ComRaid.startTimer(
+  ComRaidNotification(id = "tea", title = "Tea", body = "Ready"),
+  durationMillis = 5 * 60_000L,
+  showCountdown = true,
+)
+ComRaid.schedule(
+  ComRaidScheduleRequest(
+    notification = ComRaidNotification(id = "ride", title = "Driver waiting", body = "Gate 3", pinned = true),
+    triggerAtMillis = System.currentTimeMillis() + 1_000L,
+  ),
+)
+ComRaid.cancel("ride")                // Local notification, pending or shown
+ComRaid.removeNotification(deliveryId) // shown push
+```
+
 ### Local schedule and timers
 
 Exact alarms are opt-in: the host must declare the applicable exact-alarm permission, satisfy store policy, and obtain system access. ComRaid defaults to inexact alarms and never adds an exact-alarm permission to the library manifest. Boot restoration needs `ComRaid.configure` from `Application.onCreate` before the boot receiver can restore schedules.
@@ -374,11 +406,11 @@ Schedule a local notification at an absolute trigger time.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `request` | `ComRaidScheduleRequest` | `notification`, `triggerAtMillis` (must be in the future), `precision`, `fallbackPolicy`. |
+| `request` | `ComRaidScheduleRequest` | `notification` (optionally `pinned` with `pinnedDurationMillis`, counted from when it is shown), `triggerAtMillis` (must be in the future), `precision`, `fallbackPolicy`. |
 
 **Returns:** `ComRaidScheduleResult` (`id`, requested/applied precision, trigger, optional `fallbackReason`). Throws `NotConfigured`, `InvalidSchedule`, or `ExactAlarmUnavailable`.
 
-#### `startTimer(notification: ComRaidNotification, durationMillis: Long, precision: SchedulePrecision = INEXACT, fallbackPolicy: FallbackPolicy = FAIL): ComRaidScheduleResult`
+#### `startTimer(notification: ComRaidNotification, durationMillis: Long, precision: SchedulePrecision = INEXACT, fallbackPolicy: FallbackPolicy = FAIL, showCountdown: Boolean = false): ComRaidScheduleResult`
 
 Starts a countdown timer that fires a Local notification when complete. Persists timer state
 (`RUNNING`) so pause/resume/list and reboot restore work like iOS.
@@ -389,12 +421,13 @@ Starts a countdown timer that fires a Local notification when complete. Persists
 | `durationMillis` | `Long` | Must be positive. |
 | `precision` | `SchedulePrecision` | `INEXACT` (default) or `EXACT`. |
 | `fallbackPolicy` | `FallbackPolicy` | `FAIL` (default) or `USE_INEXACT` when exact is unavailable. |
+| `showCountdown` | `Boolean` | Default `false`. Shows a live countdown (with the notification's title and body) while the timer runs; the finished notification replaces it. Pause and cancel remove it, resume shows it again. |
 
-**Returns:** `ComRaidScheduleResult`. Throws `InvalidSchedule` if duration ≤ 0.
+**Returns:** `ComRaidScheduleResult`. Throws `InvalidSchedule` if duration ≤ 0, if a countdown is over 24 hours, or if `pinnedDurationMillis` of a pinned notification is not between 1 ms and 24 hours.
 
 #### `pauseTimer(id: String): ComRaidTimer`
 
-Pauses a running timer, clears its pending system alarm, and stores remaining duration.
+Pauses a running timer, removes any showing countdown, clears its pending system alarm, and stores remaining duration.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
@@ -414,7 +447,7 @@ Resumes a paused timer from remaining duration (re-arms the alarm).
 
 #### `cancelTimer(id: String)`
 
-Cancels a timer and removes its pending schedule.
+Cancels a timer and removes its pending schedule and any showing countdown.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
@@ -430,7 +463,7 @@ Lists persisted timers (`RUNNING`, `PAUSED`, `CANCELLED`, `COMPLETED`).
 
 #### `cancel(id: String)`
 
-Cancel a pending local schedule by notification id and remove it from the durable store.
+Cancel a pending local schedule by notification id and remove it from the durable store. Also removes the Local notification (or countdown) if it is already showing.
 If a matching timer exists, marks it `CANCELLED` (same as iOS `cancel`).
 
 | Parameter | Type | Description |
@@ -524,15 +557,21 @@ If a push names a category channel this device hasn't created yet, the SDK syncs
 
 ## Publishing
 
-Maven coordinate: `com.comraid:comraid` (MIT). Central Portal + signing are configured via the [vanniktech maven-publish plugin](https://vanniktech.github.io/gradle-maven-publish-plugin/central/); credentials and the GPG key come from env / `~/.gradle/gradle.properties` (`mavenCentralUsername`, `mavenCentralPassword`, `signingInMemoryKey`), never from the repo.
+Releases are served by [JitPack](https://jitpack.io/#comraid-io/comraid-android), which builds the library from a `v*` Git tag (MIT).
 
-Local dry-run (classpath check, `publishToMavenLocal`, signed bundle validation):
+```kotlin
+// settings.gradle.kts, inside dependencyResolutionManagement.repositories
+maven("https://jitpack.io")
+
+// app/build.gradle.kts, inside dependencies
+implementation("com.github.comraid-io:comraid-android:v0.1.0")
+```
+
+Local dry-run of the published artifacts:
 
 ```bash
 ./scripts/maven-central-dry-run.sh
 ```
-
-Release upload (after Central namespace + secrets exist): `./gradlew :comraid:publishToMavenCentral`. Pressing publish for V1 is owned outside this repo; GitHub Actions enablement is tracked as v1-tracker #35. A draft workflow lives at `.github/workflows/release-publish.yml`.
 
 ## Notes
 
