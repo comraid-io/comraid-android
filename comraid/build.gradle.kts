@@ -1,22 +1,25 @@
 plugins {
   id("com.android.library")
-  id("com.vanniktech.maven.publish") version "0.34.0"
+  id("maven-publish")
 }
 
 group = "io.comraid"
-version = "0.1.0"
-
-val signingInMemoryKey: Provider<String> =
-  providers
-    .gradleProperty("signingInMemoryKey")
-    .orElse(providers.environmentVariable("ORG_GRADLE_PROJECT_signingInMemoryKey"))
+// Single source of truth for the SDK version: `comraidVersion` in gradle.properties.
+// Feeds the Maven version, BuildConfig.SDK_VERSION (-> SdkVersion.VALUE) and the HTTP headers.
+val sdkVersion: String = providers.gradleProperty("comraidVersion").get()
+version = sdkVersion
 
 android {
   namespace = "com.comraid.android"
   compileSdk = 36
 
+  buildFeatures {
+    buildConfig = true
+  }
+
   defaultConfig {
     minSdk = 23
+    buildConfigField("String", "SDK_VERSION", "\"$sdkVersion\"")
     consumerProguardFiles("consumer-rules.pro")
   }
 
@@ -27,6 +30,14 @@ android {
 
   testOptions {
     unitTests.isIncludeAndroidResources = false
+  }
+
+  // JitPack builds the release variant; ship its sources and javadoc alongside the AAR.
+  publishing {
+    singleVariant("release") {
+      withSourcesJar()
+      withJavadocJar()
+    }
   }
 }
 
@@ -43,45 +54,45 @@ dependencies {
   testImplementation("org.robolectric:robolectric:4.16")
 }
 
-mavenPublishing {
-  // Coordinates kept as io.comraid:comraid:0.1.0 (groupId / artifactId / version).
-  coordinates("io.comraid", "comraid", version.toString())
-
-  publishToMavenCentral()
-
-  // Sign when a key is available (env / ~/.gradle/gradle.properties). Never commit keys.
-  if (signingInMemoryKey.isPresent) {
-    signAllPublications()
-  }
-
-  pom {
-    name.set("comraid")
-    description.set("ComRaid Android SDK for push Subscriptions, remote display, and delivery ACKs")
-    inceptionYear.set("2026")
-    url.set("https://github.com/comraid-io/comraid-android")
-    licenses {
-      license {
-        name.set("MIT License")
-        url.set("https://opensource.org/licenses/MIT")
-        distribution.set("repo")
-      }
-    }
-    developers {
-      developer {
-        id.set("comraid")
-        name.set("ComRaid")
-        url.set("https://comraid.io")
-      }
-    }
-    scm {
-      url.set("https://github.com/comraid-io/comraid-android")
-      connection.set("scm:git:git://github.com/comraid-io/comraid-android.git")
-      developerConnection.set("scm:git:ssh://git@github.com/comraid-io/comraid-android.git")
-    }
-  }
-}
-
 publishing {
+  publications {
+    register<MavenPublication>("release") {
+      // Coordinates: io.comraid:comraid:<comraidVersion> (groupId / artifactId / version).
+      groupId = "io.comraid"
+      artifactId = "comraid"
+      version = project.version.toString()
+
+      afterEvaluate { from(components["release"]) }
+
+      pom {
+        name.set("comraid")
+        description.set(
+          "ComRaid Android SDK for push Subscriptions, remote display, and delivery ACKs",
+        )
+        inceptionYear.set("2026")
+        url.set("https://github.com/comraid-io/comraid-android")
+        licenses {
+          license {
+            name.set("MIT License")
+            url.set("https://opensource.org/licenses/MIT")
+            distribution.set("repo")
+          }
+        }
+        developers {
+          developer {
+            id.set("comraid")
+            name.set("ComRaid")
+            url.set("https://comraid.io")
+          }
+        }
+        scm {
+          url.set("https://github.com/comraid-io/comraid-android")
+          connection.set("scm:git:git://github.com/comraid-io/comraid-android.git")
+          developerConnection.set("scm:git:ssh://git@github.com/comraid-io/comraid-android.git")
+        }
+      }
+    }
+  }
   repositories {
     maven {
       name = "localTest"
@@ -91,14 +102,13 @@ publishing {
 }
 
 /**
- * Publishes the release publication into build/repo and asserts the Central-shaped
- * layout (AAR + sources + javadoc + POM metadata). Signing is validated when a key is set.
+ * Publishes the release publication into build/repo and asserts the published layout
+ * (AAR + sources + javadoc + POM metadata), which is what JitPack builds from a tag.
  */
-tasks.register("validateMavenCentralBundle") {
+tasks.register("validatePublication") {
   group = "publishing"
-  description =
-    "Dry-run Central bundle: publish to build/repo and check required artifacts + POM fields"
-  dependsOn("publishMavenPublicationToLocalTestRepository")
+  description = "Dry-run: publish to build/repo and check required artifacts + POM fields"
+  dependsOn("publishReleasePublicationToLocalTestRepository")
   doLast {
     val versionDir =
       layout.buildDirectory.dir("repo/io/comraid/comraid/$version").get().asFile
@@ -128,13 +138,39 @@ tasks.register("validateMavenCentralBundle") {
       require(pom.contains(needle)) { "POM missing required metadata: $needle" }
     }
 
-    if (signingInMemoryKey.isPresent) {
-      listOf(".aar", "-sources.jar", "-javadoc.jar", ".pom").forEach { suffix ->
-        val asc = File(versionDir, "comraid-$version$suffix.asc")
-        require(asc.isFile && asc.length() > 0) { "Missing signature: $asc" }
-      }
-    }
-
-    logger.lifecycle("Central bundle validation OK: $versionDir")
+    logger.lifecycle("Publication validation OK: $versionDir")
   }
 }
+
+// ---- Public API lock -------------------------------------------------------------------------
+// Kotlin binary-compatibility-validator (apiDump / apiCheck). Its Gradle plugin only auto-wires
+// projects using the Kotlin Gradle plugin, and AGP 9 compiles Kotlin itself ("built-in Kotlin"),
+// so the plugin's own tasks are wired by hand here from the release compile output.
+// `./gradlew check` runs apiCheck and fails when a public signature changes without
+// `./gradlew apiDump` (commit the updated comraid/api/comraid.api).
+val apiDumpFile = layout.projectDirectory.file("api/comraid.api")
+val apiBuild = tasks.register<kotlinx.validation.KotlinApiBuildTask>("apiBuild") {
+  group = "verification"
+  description = "Builds the public API dump of the release classes"
+  val compile = tasks.named("compileReleaseKotlin")
+  dependsOn(compile)
+  inputClassesDirs.from(compile.map { it.outputs.files })
+  outputApiFile.set(layout.buildDirectory.file("api/comraid.api"))
+  ignoredPackages.add("com.comraid.android.internal")
+  ignoredClasses.add("com.comraid.android.BuildConfig")
+}
+val apiCheck = tasks.register<kotlinx.validation.KotlinApiCompareTask>("apiCheck") {
+  group = "verification"
+  description = "Fails when the public API differs from api/comraid.api"
+  dependsOn(apiBuild)
+  projectApiFile.set(apiDumpFile)
+  generatedApiFile.set(apiBuild.flatMap { it.outputApiFile })
+}
+tasks.register<Copy>("apiDump") {
+  group = "other"
+  description = "Updates api/comraid.api from the current public API"
+  dependsOn(apiBuild)
+  from(apiBuild.flatMap { it.outputApiFile })
+  into(layout.projectDirectory.dir("api"))
+}
+tasks.named("check") { dependsOn(apiCheck) }

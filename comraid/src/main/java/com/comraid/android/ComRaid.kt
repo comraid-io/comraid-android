@@ -47,8 +47,14 @@ import com.comraid.android.internal.SharedPreferencesSubscriptionStore
 import com.comraid.android.internal.SubscriptionStore
 import com.comraid.android.internal.TimerStore
 import com.comraid.android.internal.TokenProvider
+import com.comraid.android.internal.TokenRefreshRetry
+import com.comraid.android.internal.TokenRefreshScheduler
+import com.comraid.android.internal.TokenRefreshState
 import com.comraid.android.internal.UrlConnectionHttpTransport
 import com.comraid.android.internal.WorkManagerAckFlushScheduler
+import com.comraid.android.internal.diagnostics.Diag
+import com.comraid.android.internal.diagnostics.DiagnosticsReporter
+import com.comraid.android.internal.diagnostics.Operations
 import com.comraid.android.internal.mergeDeviceProperties
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
@@ -76,6 +82,7 @@ object ComRaid {
   @Volatile private var initialNotificationConsumed = false
   @Volatile private var backgroundHandlerRegistered = false
   @Volatile private var clock: () -> Long = { System.currentTimeMillis() }
+  @Volatile private var dueNotifierForTests: ((ComRaidNotification, String, Int, Long) -> Unit)? = null
   private val lifecycleRegistered = AtomicBoolean(false)
   private val foregroundMessageListeners = CopyOnWriteArrayList<RemoteMessageListener>()
   private val backgroundMessageListeners = CopyOnWriteArrayList<RemoteMessageListener>()
@@ -107,6 +114,7 @@ object ComRaid {
       store = SharedPreferencesAckQueueStore(appContext),
       transport = transport,
       flushScheduler = WorkManagerAckFlushScheduler(appContext),
+      reporter = Diag.forContext(appContext),
     )
     synchronized(lock) {
       clock = { System.currentTimeMillis() }
@@ -136,6 +144,7 @@ object ComRaid {
           runInBackground = { SdkExecutors.worker.execute(it) },
           runOnMain = { SdkExecutors.postMain(it) },
           flush = { ackQueue.flushAsync() },
+          reporter = Diag.forContext(appContext),
         ),
       )
     }
@@ -167,6 +176,7 @@ object ComRaid {
       apiBaseUrl = configuration.apiBaseUrl,
       store = ackQueueStore,
       transport = transport,
+      reporter = Diag.forContext(applicationContext),
     )
     synchronized(lock) {
       this.clock = clock
@@ -193,6 +203,7 @@ object ComRaid {
           runInBackground = { it() },
           runOnMain = { it() },
           flush = {},
+          reporter = Diag.forContext(applicationContext),
         ),
       )
     }
@@ -208,6 +219,7 @@ object ComRaid {
       backgroundHandlerRegistered = false
       clock = { System.currentTimeMillis() }
       lifecycleRegistered.set(false)
+      dueNotifierForTests = null
       foregroundMessageListeners.clear()
       backgroundMessageListeners.clear()
       openedListeners.clear()
@@ -217,6 +229,11 @@ object ComRaid {
       inAppListeners.clear()
       inAppTriggers.clear()
     }
+  }
+
+  /** Test seam: observe overdue notifications shown by restore instead of posting them. */
+  internal fun setDueNotifierForTests(notifier: ((ComRaidNotification, String, Int, Long) -> Unit)?) {
+    dueNotifierForTests = notifier
   }
 
   /** Test seam: boot / time-change restore without a Context. */
@@ -545,7 +562,7 @@ object ComRaid {
     // The Contact may change (an anonymous one merging into a known one): let the server decide again.
     current.inApp.reset()
     synchronized(lock) {
-      runtime = current.copy(externalUserId = trimmed)
+      runtime = runtime?.copy(externalUserId = trimmed)
     }
   }
 
@@ -557,7 +574,7 @@ object ComRaid {
     // The next user must not see, or acknowledge, the previous user's messages.
     current.inApp.reset()
     synchronized(lock) {
-      runtime = current.copy(externalUserId = null)
+      runtime = runtime?.copy(externalUserId = null)
     }
     // Fresh Subscription after Logout; keep sync semantics of logout().
     registerBlockingInternal()
@@ -678,9 +695,9 @@ object ComRaid {
    * session calls. Null fields keep the auto-collected value.
    */
   fun setDeviceProperties(properties: DeviceProperties) {
-    val current = requireRuntime()
+    requireRuntime()
     synchronized(lock) {
-      runtime = current.copy(deviceProperties = properties)
+      runtime = runtime?.copy(deviceProperties = properties)
     }
   }
 
@@ -906,14 +923,32 @@ object ComRaid {
 
   private fun restoreInternal() {
     val current = runtime ?: return
+    // One outcome per restore run: failure when any step failed (steps already swallowed stay swallowed).
+    val reporter = diagnostics()
+    var firstError: Throwable? = null
+    val onError: (Throwable) -> Unit = { if (firstError == null) firstError = it }
+    try {
+      restoreSteps(current, onError)
+    } catch (e: Exception) {
+      reporter.throwable(Operations.LOCAL_RESTORE, e)
+      throw e
+    }
+    val error = firstError
+    if (error != null) reporter.throwable(Operations.LOCAL_RESTORE, error) else reporter.success(Operations.LOCAL_RESTORE)
+  }
+
+  private fun restoreSteps(current: Runtime, onError: (Throwable) -> Unit) {
     applicationContext?.let { LocalNotifications.restore(it, current.configuration, clock()) }
     val store = current.scheduleStore ?: return
     val scheduler = current.scheduler ?: return
     val now = clock()
     store.all().forEach { request ->
       if (request.triggerAtMillis > now) {
-        runCatching { scheduler.schedule(request, current.configuration) }
+        runCatching { scheduler.schedule(request, current.configuration) }.onFailure(onError)
       } else {
+        // Came due while the device was off (alarms do not survive a reboot): show it now. A
+        // normally fired alarm already removed its row, so this cannot double-fire.
+        showOverdue(current, request.notification, now, onError)
         store.remove(request.notification.id)
         current.timerStore?.markCompleted(request.notification.id)
       }
@@ -923,6 +958,7 @@ object ComRaid {
       if (timer.state != TimerState.RUNNING) return@forEach
       val target = timer.targetAtMillis ?: return@forEach
       if (target <= now) {
+        showOverdue(current, timer.notification, now, onError)
         current.timerStore.markCompleted(timer.id)
         store.remove(timer.id)
         return@forEach
@@ -937,9 +973,27 @@ object ComRaid {
         runCatching {
           val result = scheduler.schedule(request, current.configuration)
           store.put(request.copy(precision = result.appliedPrecision))
-        }
+        }.onFailure(onError)
       }
     }
+  }
+
+  private fun showOverdue(
+    current: Runtime,
+    notification: ComRaidNotification,
+    now: Long,
+    onError: (Throwable) -> Unit,
+  ) {
+    val channelId = notification.channelId ?: current.configuration.defaultChannelId
+    val icon = current.configuration.smallIconResourceId
+    val override = dueNotifierForTests
+    if (override != null) {
+      override(notification, channelId, icon, now)
+      return
+    }
+    val context = applicationContext ?: return
+    if (icon == 0) return
+    runCatching { LocalNotifications.showDue(context, notification, channelId, icon, now) }.onFailure(onError)
   }
 
   internal fun markDelivered(id: String) {
@@ -975,15 +1029,25 @@ object ComRaid {
 
   private fun registerBlockingInternal() {
     val current = requireRuntime()
-    val token = current.tokenProvider.currentToken()
-    val result = current.api.register(
-      token = token,
-      properties = resolvedProperties(current),
-      subscriptionCredential = current.subscriptionStore.credential,
-    )
-    current.subscriptionStore.save(result.subscriptionId, result.credential)
-    current.sessionTracker.markSessionRecorded()
+    // One outcome per register call (every retry is a new call by the host); never the exception message.
+    val reporter = diagnostics()
+    try {
+      val token = current.tokenProvider.currentToken()
+      val result = current.api.register(
+        token = token,
+        properties = resolvedProperties(current),
+        subscriptionCredential = current.subscriptionStore.credential,
+      )
+      current.subscriptionStore.save(result.subscriptionId, result.credential)
+      current.sessionTracker.markSessionRecorded()
+    } catch (e: Exception) {
+      reporter.throwable(Operations.REGISTER, e)
+      throw e
+    }
+    reporter.success(Operations.REGISTER)
   }
+
+  private fun diagnostics(): DiagnosticsReporter = Diag.forContext(applicationContext)
 
   private fun requireRuntime(): Runtime =
     runtime ?: throw ComRaidException.NotConfigured()
@@ -1005,18 +1069,19 @@ object ComRaid {
     val application = appContext as? android.app.Application ?: return
     application.registerActivityLifecycleCallbacks(
       object : android.app.Application.ActivityLifecycleCallbacks {
-        private var started = 0
+        private val tracker = ForegroundCounter(
+          onForeground = { onAppForeground(async = true) },
+          onBackground = { onAppBackground() },
+        )
 
-        override fun onActivityStarted(activity: android.app.Activity) {
-          if (started++ == 0) onAppForeground(async = true)
-        }
+        override fun onActivityStarted(activity: android.app.Activity) = tracker.started()
 
-        override fun onActivityStopped(activity: android.app.Activity) {
-          if (--started == 0) onAppBackground()
-        }
+        override fun onActivityStopped(activity: android.app.Activity) = tracker.stopped()
 
         override fun onActivityCreated(activity: android.app.Activity, savedInstanceState: android.os.Bundle?) = Unit
         override fun onActivityResumed(activity: android.app.Activity) {
+          // An Activity already started before configure() was never counted: resumed means foreground.
+          tracker.resumed()
           this@ComRaid.onActivityResumed(activity)
         }
 
@@ -1027,6 +1092,51 @@ object ComRaid {
         override fun onActivityDestroyed(activity: android.app.Activity) = Unit
       },
     )
+  }
+
+  /**
+   * Counts started Activities, clamped at 0. When the SDK was configured after the first Activity
+   * started, that Activity was never counted; [resumed] recovers it so the foreground event is not lost.
+   */
+  internal class ForegroundCounter(
+    private val onForeground: () -> Unit,
+    private val onBackground: () -> Unit,
+  ) {
+    private var count = 0
+
+    @Synchronized
+    fun started() {
+      if (count++ == 0) onForeground()
+    }
+
+    @Synchronized
+    fun stopped() {
+      if (count == 0) return
+      if (--count == 0) onBackground()
+    }
+
+    @Synchronized
+    fun resumed() {
+      if (count == 0) {
+        count = 1
+        onForeground()
+      }
+    }
+  }
+
+  /** A previous FCM token refresh failed: try again now that the app is in front. */
+  private fun retryDirtyTokenRefresh() {
+    val context = applicationContext ?: return
+    val state = TokenRefreshState(context)
+    if (!state.isDirty) return
+    SdkExecutors.worker.execute {
+      TokenRefreshRetry.attempt(
+        state = state,
+        refresh = { onPushTokenRefresh() },
+        scheduleRetry = { TokenRefreshScheduler.schedule(context) },
+        reporter = Diag.forContext(context),
+      )
+    }
   }
 
   private fun onAppBackground() {
@@ -1044,6 +1154,7 @@ object ComRaid {
 
   private fun onAppForeground(async: Boolean) {
     val current = runtime ?: return
+    retryDirtyTokenRefresh()
     // In-app messages are fetched on every foreground, independent of the session debounce below.
     current.inApp.onForeground()
     if (!current.sessionTracker.shouldRecordSession()) return
@@ -1051,13 +1162,15 @@ object ComRaid {
     val credential = current.subscriptionStore.credential
     if (subscriptionId.isNullOrBlank() || credential.isNullOrBlank()) return
     val work = {
+      val reporter = diagnostics()
       runCatching {
         val latest = runtime ?: return@runCatching
         val id = latest.subscriptionStore.subscriptionId ?: return@runCatching
         val cred = latest.subscriptionStore.credential ?: return@runCatching
         latest.api.session(id, cred, resolvedProperties(latest))
         latest.sessionTracker.markSessionRecorded()
-      }
+        reporter.success(Operations.SESSION)
+      }.onFailure { reporter.throwable(Operations.SESSION, it) }
     }
     if (async) {
       thread(name = "comraid-session", isDaemon = true) { work() }
@@ -1092,13 +1205,14 @@ object ComRaid {
     runInBackground: (() -> Unit) -> Unit,
     runOnMain: (() -> Unit) -> Unit,
     flush: () -> Unit,
+    reporter: DiagnosticsReporter,
   ): InAppMessageManager {
     val manager = InAppMessageManager(
       fetcher = {
         val id = store.subscriptionId
         val credential = store.credential
         if (id.isNullOrBlank() || credential.isNullOrBlank()) {
-          throw IllegalStateException("No registered Subscription")
+          throw com.comraid.android.internal.NoRegisteredSubscription()
         }
         api.listInAppMessages(id, credential)
       },
@@ -1108,6 +1222,7 @@ object ComRaid {
       runInBackground = runInBackground,
       runOnMain = runOnMain,
       display = DefaultInAppDisplay({ inAppActivityTracker.current() }),
+      reporter = reporter,
     )
     manager.presenter = inAppPresenter
     manager.paused = inAppPaused

@@ -47,6 +47,16 @@ Stores App ID / API base URL, creates the default channel, starts a background s
 
 **Returns:** `Unit`. Throws if `appId` is blank.
 
+`ComRaidConfiguration` can be created with its constructor (as above) or with `ComRaidConfiguration.Builder`. It is deliberately not a `data class` (no `copy` / `componentN`), so new options can be added without breaking your code; use `toBuilder()` to derive a changed copy:
+
+```kotlin
+val configuration = ComRaidConfiguration.Builder("cr_app_your_id", R.drawable.ic_notification)
+  .displayForegroundNotifications(false)
+  .accentColor(0xFF3366FF.toInt())
+  .build()
+ComRaid.configure(applicationContext, configuration)
+```
+
 #### `capabilities(context: Context): ComRaidCapabilities`
 
 Local capability probe (no network): whether notifications are enabled and whether exact alarms are available on this device / OS version.
@@ -528,7 +538,7 @@ If a push names a category channel this device hasn't created yet, the SDK syncs
 
 | Type | Role |
 |------|------|
-| `ComRaidConfiguration` | App ID, API base URL, default channel, small icon, accent colour. |
+| `ComRaidConfiguration` / `ComRaidConfiguration.Builder` | App ID, API base URL, default channel, small icon, accent colour; constructor or builder (not a `data class`). |
 | `RemoteMessageEvent` | Receive / open event: `messageId`, `deliveryId`, `attributionToken`, `title`, `body`, sender-only `data`, `deepLink`, `actions`, `actionId`, plus presentation fields `imageUrl`, `subtitle`, `sound`, `badge`, `threadId`, `androidChannelId`, and always-present `priority` (`"high"` \| `"normal"`). `subtitle` is exposed for parity and never drawn on Android trays. |
 | `RemoteMessageAction` | Action button (`id`, `text`, optional `icon` drawable name). |
 | `ComRaidNotification` | Local schedule content (`id`, `title`, `body`, optional `channelId` / `data`). |
@@ -540,10 +550,20 @@ If a push names a category channel this device hasn't created yet, the SDK syncs
 | `InAppButton` | `id`, `label` and optional `deepLink` (your app routes it). |
 | `InAppLayout` | `MODAL`, `BANNER_TOP`, `BANNER_BOTTOM`, `FULLSCREEN`. |
 | `InAppMessageHandle` / `InAppMessagePresenter` / `InAppMessageListener` | Report outcomes, draw messages yourself, observe messages. |
+| `ComRaidConsent` / `ComRaidLogLevel` | Diagnostics consent and logcat verbosity (extensible constants). |
+| `ComRaidFailureListener` / `ComRaidFailureEvent` / `ComRaidListenerToken` | Local failure callback, its event, and the handle to unregister it. |
 
 ## Errors
 
-`ComRaidException` (sealed, extends `IllegalStateException`):
+`ComRaidException` (extends `IllegalStateException`). It is **not** `sealed`: new error kinds can be added in minor releases, so always end a `when` over it with an `else` branch.
+
+```kotlin
+when (error) {
+  is ComRaidException.NotConfigured -> { /* call configure first */ }
+  is ComRaidException.ApiError -> { /* network / server / FCM token failure */ }
+  else -> { /* any other or future kind */ }
+}
+```
 
 | Type | When |
 |------|------|
@@ -554,6 +574,42 @@ If a push names a category channel this device hasn't created yet, the SDK syncs
 | `TimerNotFound` | Unknown timer id. |
 | `TimerNotPaused` | Pause/resume state mismatch. |
 | `ApiError` | Mobile HTTP / FCM token failure. |
+
+## Diagnostics
+
+The SDK counts how often its own operations succeed or fail so problems that only show up on some devices, OS versions or networks can be found and fixed. It never reads anything from your app, installs no crash handler or `Thread.setDefaultUncaughtExceptionHandler`, and bundles no third-party monitoring library.
+
+**What is collected** (full list: [docs.comraid.io/reference/sdk-diagnostics](https://docs.comraid.io/reference/sdk-diagnostics)):
+
+- Per operation (`register`, `session`, `token_refresh`, `push_receive`, `push_display`, `ack_send`, `in_app_fetch`, `local_restore`, `storage_recovery`) and hour: attempts, successes, failures. Only the **final** outcome counts; a retry that later succeeds is one success.
+- Per distinct failure: operation, error class (`network`, `timeout`, `http_client`, `http_server`, `rate_limited`, `auth`, `parse`, `storage`, `platform`, `invalid_state`, `unknown`), HTTP status when there is one, first / last seen, count.
+- Dimensions: SDK version, Android version, device manufacturer and model, your app version.
+- Identified by your publishable App ID (the `X-ComRaid-App-Id` header); every request also carries `User-Agent: ComRaid-Android/<version>` and `X-ComRaid-SDK: android/<version>`.
+
+**Never collected:** push tokens, Subscription credentials, JWTs, External user IDs, device or install ids, message content, exception messages or stack traces, your app's package name or any data from your code. Reports go to `POST /mobile/diagnostics` and are capped per device (200 failure records and 50 batches per day).
+
+#### `ComRaidDiagnostics`
+
+All methods are safe from any thread (and from a process FCM started without `configure`) and never throw.
+
+| Method | Purpose |
+|--------|---------|
+| `setConsent(context, state: ComRaidConsent)` / `getConsent(context)` | `GRANTED` (default): collect and send. `PENDING`: collect and keep on the device, send nothing. `NOT_GRANTED`: collect nothing and wipe what is stored. Persisted; applies immediately. |
+| `setReportingEnabled(context, enabled: Boolean)` / `isReportingEnabled(context)` | Master switch for off-device reporting (default `true`). Turning it off also wipes stored data. |
+| `setLogLevel(level: ComRaidLogLevel)` | logcat verbosity: `NONE`, `ERROR`, `WARN` (default), `INFO`, `DEBUG`. Tokens, credentials and payloads are never printed. |
+| `addFailureListener(listener: ComRaidFailureListener): ComRaidListenerToken` / `removeFailureListener(token)` | Receive every final operation failure locally (regardless of consent or the reporting switch). Called off the calling thread; exceptions you throw are swallowed. |
+
+```kotlin
+ComRaidDiagnostics.setConsent(applicationContext, ComRaidConsent.PENDING) // until your consent dialog
+ComRaidDiagnostics.setLogLevel(ComRaidLogLevel.DEBUG)
+
+val token = ComRaidDiagnostics.addFailureListener { event: ComRaidFailureEvent ->
+  Log.w("app", "${event.operation} failed: ${event.errorClass} ${event.httpStatus}")
+}
+// later: ComRaidDiagnostics.removeFailureListener(token)
+```
+
+`ComRaidFailureEvent` carries `operation`, `errorClass`, `httpStatus` (nullable), `timestampMs` and `sdkVersion`; no message, stack trace or identifier. `ComRaidConsent` and `ComRaidLogLevel` are extensible classes with constants (not enums), so do not rely on an exhaustive `when`; always add `else`. `ComRaidFailureEvent` and `ComRaidListenerToken` cannot be constructed by your code.
 
 ## Publishing
 
@@ -570,7 +626,7 @@ implementation("com.github.comraid-io:comraid-android:v0.1.0")
 Local dry-run of the published artifacts:
 
 ```bash
-./scripts/maven-central-dry-run.sh
+./scripts/publish-dry-run.sh
 ```
 
 ## Notes

@@ -1,6 +1,13 @@
 package com.comraid.android
 
-data class ComRaidConfiguration(
+/**
+ * SDK configuration. Create it with the constructor or [Builder].
+ *
+ * This is deliberately not a `data class`: it will gain options over time, and a data class would
+ * expose `copy` and `componentN` whose shape changes with every new field. New options are added
+ * with defaults and are settable through [Builder]; the existing constructor stays as it is.
+ */
+class ComRaidConfiguration(
   /** Publishable App ID (`cr_app_…`). Required for mobile API authentication. */
   val appId: String,
   /** API base URL. Defaults to the hosted ComRaid API. */
@@ -16,6 +23,64 @@ data class ComRaidConfiguration(
   /** Optional ARGB accent colour for SDK-drawn notifications (small icon and action tint). */
   val accentColor: Int? = null,
 ) {
+  /** Returns a [Builder] pre-filled with this configuration (replacement for `copy`). */
+  fun toBuilder(): Builder = Builder(appId, smallIconResourceId)
+    .apiBaseUrl(apiBaseUrl)
+    .defaultChannelId(defaultChannelId)
+    .defaultChannelName(defaultChannelName)
+    .displayForegroundNotifications(displayForegroundNotifications)
+    .accentColor(accentColor)
+
+  override fun equals(other: Any?): Boolean =
+    other is ComRaidConfiguration &&
+      appId == other.appId &&
+      apiBaseUrl == other.apiBaseUrl &&
+      defaultChannelId == other.defaultChannelId &&
+      defaultChannelName == other.defaultChannelName &&
+      smallIconResourceId == other.smallIconResourceId &&
+      displayForegroundNotifications == other.displayForegroundNotifications &&
+      accentColor == other.accentColor
+
+  override fun hashCode(): Int {
+    var result = appId.hashCode()
+    result = 31 * result + apiBaseUrl.hashCode()
+    result = 31 * result + defaultChannelId.hashCode()
+    result = 31 * result + defaultChannelName.hashCode()
+    result = 31 * result + smallIconResourceId
+    result = 31 * result + displayForegroundNotifications.hashCode()
+    result = 31 * result + (accentColor ?: 0)
+    return result
+  }
+
+  override fun toString(): String =
+    "ComRaidConfiguration(appId=$appId, apiBaseUrl=$apiBaseUrl, defaultChannelId=$defaultChannelId, " +
+      "defaultChannelName=$defaultChannelName, smallIconResourceId=$smallIconResourceId, " +
+      "displayForegroundNotifications=$displayForegroundNotifications, accentColor=$accentColor)"
+
+  class Builder(private val appId: String, private val smallIconResourceId: Int) {
+    private var apiBaseUrl: String = DEFAULT_API_BASE_URL
+    private var defaultChannelId: String = "comraid.general"
+    private var defaultChannelName: String = "General"
+    private var displayForegroundNotifications: Boolean = true
+    private var accentColor: Int? = null
+
+    fun apiBaseUrl(value: String) = apply { apiBaseUrl = value }
+    fun defaultChannelId(value: String) = apply { defaultChannelId = value }
+    fun defaultChannelName(value: String) = apply { defaultChannelName = value }
+    fun displayForegroundNotifications(value: Boolean) = apply { displayForegroundNotifications = value }
+    fun accentColor(value: Int?) = apply { accentColor = value }
+
+    fun build(): ComRaidConfiguration = ComRaidConfiguration(
+      appId = appId,
+      apiBaseUrl = apiBaseUrl,
+      defaultChannelId = defaultChannelId,
+      defaultChannelName = defaultChannelName,
+      smallIconResourceId = smallIconResourceId,
+      displayForegroundNotifications = displayForegroundNotifications,
+      accentColor = accentColor,
+    )
+  }
+
   companion object {
     const val DEFAULT_API_BASE_URL = "https://api.comraid.io"
   }
@@ -109,12 +174,30 @@ data class DeviceProperties(
   val extras: Map<String, Any?> = emptyMap(),
 )
 
-sealed class ComRaidException(message: String) : IllegalStateException(message) {
+/**
+ * Errors thrown by the SDK. Deliberately not `sealed`: new kinds will be added in minor releases,
+ * so always end a `when` over a [ComRaidException] with an `else` branch. The constructor is
+ * internal; only the SDK creates these.
+ */
+abstract class ComRaidException internal constructor(message: String) : IllegalStateException(message) {
   class NotConfigured : ComRaidException("ComRaid.configure must be called first")
   class NotReady : ComRaidException("Subscription is not ready; grant notification permission and register first")
   class InvalidSchedule(message: String) : ComRaidException(message)
   class ExactAlarmUnavailable : ComRaidException("Exact alarm access is unavailable")
   class TimerNotFound : ComRaidException("Timer not found")
   class TimerNotPaused : ComRaidException("Timer is not in the expected pause/resume state")
-  class ApiError(message: String) : ComRaidException(message)
+  class ApiError(message: String) : ComRaidException(message) {
+    /** HTTP status of the failed exchange, when there was one. SDK-internal (diagnostics only). */
+    internal var httpStatus: Int? = null
+      private set
+
+    /** Wire error class of the failure, when known. SDK-internal (diagnostics only). */
+    internal var errorClass: String? = null
+      private set
+
+    internal constructor(message: String, httpStatus: Int?, errorClass: String?) : this(message) {
+      this.httpStatus = httpStatus
+      this.errorClass = errorClass
+    }
+  }
 }

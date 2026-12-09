@@ -76,6 +76,52 @@ class RemoteMessageReceiveColdProcessTest {
   }
 
   @Test
+  fun notification_is_shown_and_ack_queued_even_when_transport_blocks() {
+    val release = java.util.concurrent.CountDownLatch(1)
+    val storage = InMemoryAckQueueStore()
+    val configuration = helpers.configuration
+    val blockedHelpers = BackgroundAckHelpers(
+      queue = AckQueue(
+        apiBaseUrl = configuration.apiBaseUrl,
+        store = storage,
+        transport = HttpTransport {
+          release.await(30, java.util.concurrent.TimeUnit.SECONDS)
+          throw java.io.IOException("captive network")
+        },
+        flushScheduler = NoopFlushScheduler(),
+      ),
+      configuration = configuration,
+    )
+    val data = mapOf(
+      "cr_delivery_id" to "d-slow",
+      "cr_attribution_token" to "tok-slow",
+      "cr_title" to "Hello",
+      "cr_body" to "World",
+    )
+    val context = RuntimeEnvironment.getApplication()
+    val nm = context.getSystemService(android.content.Context.NOTIFICATION_SERVICE)
+      as android.app.NotificationManager
+
+    val started = System.currentTimeMillis()
+    try {
+      RemoteMessageReceive.handle(context, blockedHelpers, data, false, false)
+      assertTrue("handle must not wait on network", System.currentTimeMillis() - started < 5_000)
+      // show() hops to a background thread when called from the (Robolectric) main looper.
+      val deadline = System.currentTimeMillis() + 5_000
+      while (org.robolectric.Shadows.shadowOf(nm).allNotifications.isEmpty() &&
+        System.currentTimeMillis() < deadline
+      ) {
+        Thread.sleep(10)
+      }
+      assertEquals(1, org.robolectric.Shadows.shadowOf(nm).allNotifications.size)
+      val queued = org.json.JSONArray(storage.get(blockedHelpers.queue.storageKey())!!)
+      assertEquals("d-slow", queued.getJSONObject(0).getString("deliveryId"))
+    } finally {
+      release.countDown()
+    }
+  }
+
+  @Test
   fun cold_process_data_only_acks_but_does_not_auto_display() {
     transport.nextResponse = HttpResponse(200, """{"delivery_id":"d-silent","status":"delivered"}""")
     val data = mapOf(

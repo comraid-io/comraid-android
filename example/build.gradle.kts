@@ -28,7 +28,7 @@ android {
   compileSdk = 36
 
   defaultConfig {
-    applicationId = "io.comraid.example.android"
+    applicationId = "com.challengeradmin"
     minSdk = 23
     targetSdk = 36
     versionCode = 1

@@ -19,10 +19,10 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Unit tests
-        run: ./gradlew :comraid:testDebugUnitTest --no-configuration-cache
+        run: ./gradlew :comraid:testDebugUnitTest :comraid:apiCheck --no-configuration-cache
 
   dry-run:
-    name: Maven Central dry-run
+    name: Publish dry-run
     runs-on: ubuntu-latest
     needs: unit-tests
     steps:
@@ -31,7 +31,5 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install gnupg (signed dry-run)
-        run: sudo apt-get update && sudo apt-get install -y gnupg
       - name: Publish dry-run
-        run: ./scripts/maven-central-dry-run.sh
+        run: ./scripts/publish-dry-run.sh

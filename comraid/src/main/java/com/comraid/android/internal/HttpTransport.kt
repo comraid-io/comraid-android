@@ -16,3 +16,14 @@ internal data class HttpResponse(
 internal fun interface HttpTransport {
   fun execute(request: HttpRequest): HttpResponse
 }
+
+/** Headers identifying this SDK on every request to the backend. */
+internal object SdkHeaders {
+  const val USER_AGENT = "User-Agent"
+  const val SDK = "X-ComRaid-SDK"
+
+  fun identification(sdkVersion: String = SdkVersion.VALUE): Map<String, String> = mapOf(
+    USER_AGENT to "ComRaid-Android/$sdkVersion",
+    SDK to "android/$sdkVersion",
+  )
+}

@@ -19,6 +19,7 @@ internal class UrlConnectionHttpTransport(
       readTimeout = 30_000
       setRequestProperty("Accept", "application/json")
       setRequestProperty("Content-Type", "application/json")
+      SdkHeaders.identification().forEach { (key, value) -> setRequestProperty(key, value) }
       request.headers.forEach { (key, value) -> setRequestProperty(key, value) }
       if (request.body != null) {
         doOutput = true

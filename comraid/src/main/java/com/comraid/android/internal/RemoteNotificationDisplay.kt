@@ -14,6 +14,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.comraid.android.ComRaidConfiguration
+import com.comraid.android.internal.diagnostics.Diag
+import com.comraid.android.internal.diagnostics.Operations
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -38,9 +40,15 @@ internal object RemoteNotificationDisplay {
       val appContext = context.applicationContext
       thread(name = "comraid-notification", isDaemon = true) {
         runCatching { showBlocking(appContext, configuration, data) }
+          .onFailure { Diag.forContext(appContext).throwable(Operations.PUSH_DISPLAY, it) }
       }
     } else {
-      showBlocking(context, configuration, data)
+      try {
+        showBlocking(context, configuration, data)
+      } catch (e: Exception) {
+        Diag.forContext(context).throwable(Operations.PUSH_DISPLAY, e)
+        throw e
+      }
     }
   }
 
@@ -135,6 +143,8 @@ internal object RemoteNotificationDisplay {
     NotificationOptions.apply(builder, pinned, display.countdownEndsAt, expiresAt, now)
     NotificationManagerCompat.from(context).notify(postTag, postId, builder.build())
     NotificationOptions.armExpiry(context, postTag, postId, expiresAt)
+    // Posted: that is the outcome (a missing permission or an empty title is not a failure of the SDK).
+    Diag.forContext(context).success(Operations.PUSH_DISPLAY)
   }
 
   /** Removes the shown push of a Delivery. Does nothing when it is not on screen. */

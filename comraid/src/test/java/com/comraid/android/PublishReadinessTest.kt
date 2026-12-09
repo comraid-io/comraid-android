@@ -6,8 +6,8 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Publish-readiness contracts for Maven Central dry-run (ticket 12).
- * Bundle layout is validated by `:comraid:validateMavenCentralBundle`.
+ * Publish-readiness contracts for the JitPack release.
+ * Bundle layout is validated by `:comraid:validatePublication`.
  */
 class PublishReadinessTest {
   @Test
@@ -31,16 +31,15 @@ class PublishReadinessTest {
   }
 
   @Test
-  fun centralPortalPublishingAndPomMetadataConfigured() {
+  fun publicationAndPomMetadataConfigured() {
     val buildScript = locate("comraid/build.gradle.kts", "build.gradle.kts")
     val text = buildScript.readText()
-    assertTrue(text.contains("publishToMavenCentral()"))
-    assertTrue(text.contains("com.vanniktech.maven.publish"))
-    assertTrue(text.contains("validateMavenCentralBundle"))
+    assertTrue(text.contains("maven-publish"))
+    assertTrue(text.contains("validatePublication"))
     assertTrue(text.contains("https://github.com/comraid-io/comraid-android"))
     assertTrue(text.contains("MIT License"))
     assertTrue(text.contains("scm:git:git://github.com/comraid-io/comraid-android.git"))
-    assertTrue(text.contains("signingInMemoryKey"))
+    assertFalse("Maven Central publishing was removed", text.contains("publishToMavenCentral"))
   }
 
   private fun locate(vararg candidates: String): File =

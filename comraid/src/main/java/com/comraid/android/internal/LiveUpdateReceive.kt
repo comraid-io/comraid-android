@@ -1,6 +1,8 @@
 package com.comraid.android.internal
 
 import android.content.Context
+import com.comraid.android.internal.diagnostics.Diag
+import com.comraid.android.internal.diagnostics.Operations
 
 /**
  * The FCM receive path for Live activity data messages. [ComraidMessagingService] calls this
@@ -12,6 +14,7 @@ internal object LiveUpdateReceive {
     val message = LiveUpdate.fromData(data) ?: return false
     // This runs inside the host's messaging service: a failure to draw must never crash it.
     runCatching { draw(context, message) }
+      .onFailure { Diag.forContext(context).throwable(Operations.PUSH_DISPLAY, it) }
     return true
   }
 
@@ -44,5 +47,7 @@ internal object LiveUpdateReceive {
         }
       }
     }
+    // Drawn (or removed) without throwing; a missing config returned above is not an outcome.
+    Diag.forContext(context).success(Operations.PUSH_DISPLAY)
   }
 }

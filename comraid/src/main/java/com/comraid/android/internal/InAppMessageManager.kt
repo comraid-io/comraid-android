@@ -5,10 +5,16 @@ import com.comraid.android.InAppMessage
 import com.comraid.android.InAppMessageHandle
 import com.comraid.android.InAppMessageListener
 import com.comraid.android.InAppMessagePresenter
+import com.comraid.android.internal.diagnostics.CorruptionReporter
+import com.comraid.android.internal.diagnostics.DiagnosticsReporter
+import com.comraid.android.internal.diagnostics.Operations
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+
+/** The in-app fetch had no registered Subscription to ask with: nothing was attempted. */
+internal class NoRegisteredSubscription : IllegalStateException("No registered Subscription")
 
 /** Draws a message with the SDK's default layouts. Returns false when there is no Activity to draw on. */
 internal interface InAppDisplay {
@@ -84,7 +90,9 @@ internal class InAppMessageManager(
   private val runInBackground: (() -> Unit) -> Unit,
   private val runOnMain: (() -> Unit) -> Unit,
   private val display: InAppDisplay,
+  private val reporter: DiagnosticsReporter = DiagnosticsReporter.NONE,
 ) {
+  private val corruption = CorruptionReporter(reporter)
   private val lock = Any()
   private var cache: List<FetchedInAppMessage> = emptyList()
   private val shownIds = LinkedHashSet<String>()
@@ -145,6 +153,9 @@ internal class InAppMessageManager(
     }
     runInBackground {
       val result = runCatching { fetcher() }
+      // Nothing was attempted when there is no Subscription yet: not an outcome.
+      result.onSuccess { reporter.success(Operations.IN_APP_FETCH) }
+        .onFailure { if (it !is NoRegisteredSubscription) reporter.throwable(Operations.IN_APP_FETCH, it) }
       synchronized(lock) {
         fetchPending = false
         if (generation == startedAt) {
@@ -296,7 +307,7 @@ internal class InAppMessageManager(
       if (shown != null) {
         for (i in 0 until shown.length()) shownIds += shown.optString(i)
       }
-    }
+    }.onFailure { corruption.parseFallback(raw) }
   }
 
   private fun persistLocked() {

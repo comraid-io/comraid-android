@@ -1,0 +1,514 @@
+public final class com/comraid/android/ComRaid {
+	public static final field INSTANCE Lcom/comraid/android/ComRaid;
+	public final fun acknowledgeDelivered (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun acknowledgeOpened (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z
+	public static synthetic fun acknowledgeOpened$default (Lcom/comraid/android/ComRaid;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Z
+	public final fun addBackgroundMessageListener (Lcom/comraid/android/RemoteMessageListener;)V
+	public final fun addForegroundMessageListener (Lcom/comraid/android/RemoteMessageListener;)V
+	public final fun addInAppMessageListener (Lcom/comraid/android/InAppMessageListener;)V
+	public final fun addNotificationOpenedListener (Lcom/comraid/android/RemoteMessageListener;)V
+	public final fun addTokenRefreshListener (Lcom/comraid/android/TokenRefreshListener;)V
+	public final fun addTrigger (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun addTriggers (Ljava/util/Map;)V
+	public final fun cancel (Ljava/lang/String;)V
+	public final fun cancelTimer (Ljava/lang/String;)V
+	public final fun capabilities (Landroid/content/Context;)Lcom/comraid/android/ComRaidCapabilities;
+	public final fun clearTriggers ()V
+	public final fun configure (Landroid/content/Context;Lcom/comraid/android/ComRaidConfiguration;)V
+	public final fun consumeLaunchIntent (Landroid/content/Intent;Z)Lcom/comraid/android/RemoteMessageEvent;
+	public static synthetic fun consumeLaunchIntent$default (Lcom/comraid/android/ComRaid;Landroid/content/Intent;ZILjava/lang/Object;)Lcom/comraid/android/RemoteMessageEvent;
+	public final fun endLiveActivity (Ljava/lang/String;)Z
+	public final fun flushAcks ()V
+	public final fun getInitialNotification ()Lcom/comraid/android/RemoteMessageEvent;
+	public final fun getToken ()Ljava/lang/String;
+	public final fun getTriggers ()Ljava/util/Map;
+	public final fun isBackgroundHandlerRegistered ()Z
+	public final fun isInAppMessagesPaused ()Z
+	public final fun liveActivities ()Ljava/util/List;
+	public final fun login (Ljava/lang/String;Ljava/lang/String;)V
+	public static synthetic fun login$default (Lcom/comraid/android/ComRaid;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun logout ()V
+	public final fun onPushTokenRefresh ()V
+	public final fun onRequestPermissionsResult (I[I)V
+	public final fun optIn ()V
+	public final fun optInInApp ()V
+	public final fun optOut ()V
+	public final fun optOutInApp ()V
+	public final fun pauseTimer (Ljava/lang/String;)Lcom/comraid/android/ComRaidTimer;
+	public final fun pendingSchedules ()Ljava/util/List;
+	public final fun presentNotification (Lcom/comraid/android/RemoteMessageEvent;)V
+	public final fun presentNotification (Ljava/util/Map;)V
+	public final fun register (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun register (Lkotlin/jvm/functions/Function1;)V
+	public final fun registerBlocking ()V
+	public final fun removeBackgroundMessageListener (Lcom/comraid/android/RemoteMessageListener;)V
+	public final fun removeForegroundMessageListener (Lcom/comraid/android/RemoteMessageListener;)V
+	public final fun removeInAppMessageListener (Lcom/comraid/android/InAppMessageListener;)V
+	public final fun removeNotification (Ljava/lang/String;)V
+	public final fun removeNotificationOpenedListener (Lcom/comraid/android/RemoteMessageListener;)V
+	public final fun removeTokenRefreshListener (Lcom/comraid/android/TokenRefreshListener;)V
+	public final fun removeTrigger (Ljava/lang/String;)V
+	public final fun requestPermission (Landroid/app/Activity;Lkotlin/jvm/functions/Function1;)V
+	public final fun resumeTimer (Ljava/lang/String;)Lcom/comraid/android/ComRaidTimer;
+	public final fun schedule (Lcom/comraid/android/ComRaidScheduleRequest;)Lcom/comraid/android/ComRaidScheduleResult;
+	public final fun setAttributes (Ljava/util/Map;)V
+	public final fun setBackgroundHandlerRegistered (Z)V
+	public final fun setDeviceProperties (Lcom/comraid/android/DeviceProperties;)V
+	public final fun setInAppMessagePresenter (Lcom/comraid/android/InAppMessagePresenter;)V
+	public final fun setInAppMessagesPaused (Z)V
+	public final fun startTimer (Lcom/comraid/android/ComRaidNotification;JLcom/comraid/android/SchedulePrecision;Lcom/comraid/android/FallbackPolicy;Z)Lcom/comraid/android/ComRaidScheduleResult;
+	public static synthetic fun startTimer$default (Lcom/comraid/android/ComRaid;Lcom/comraid/android/ComRaidNotification;JLcom/comraid/android/SchedulePrecision;Lcom/comraid/android/FallbackPolicy;ZILjava/lang/Object;)Lcom/comraid/android/ComRaidScheduleResult;
+	public final fun timers ()Ljava/util/List;
+}
+
+public final class com/comraid/android/ComRaidCapabilities {
+	public fun <init> (ZZ)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun copy (ZZ)Lcom/comraid/android/ComRaidCapabilities;
+	public static synthetic fun copy$default (Lcom/comraid/android/ComRaidCapabilities;ZZILjava/lang/Object;)Lcom/comraid/android/ComRaidCapabilities;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExactAlarmsAvailable ()Z
+	public final fun getNotificationsEnabled ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/comraid/android/ComRaidConfiguration {
+	public static final field Companion Lcom/comraid/android/ComRaidConfiguration$Companion;
+	public static final field DEFAULT_API_BASE_URL Ljava/lang/String;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZLjava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZLjava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccentColor ()Ljava/lang/Integer;
+	public final fun getApiBaseUrl ()Ljava/lang/String;
+	public final fun getAppId ()Ljava/lang/String;
+	public final fun getDefaultChannelId ()Ljava/lang/String;
+	public final fun getDefaultChannelName ()Ljava/lang/String;
+	public final fun getDisplayForegroundNotifications ()Z
+	public final fun getSmallIconResourceId ()I
+	public fun hashCode ()I
+	public final fun toBuilder ()Lcom/comraid/android/ComRaidConfiguration$Builder;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/comraid/android/ComRaidConfiguration$Builder {
+	public fun <init> (Ljava/lang/String;I)V
+	public final fun accentColor (Ljava/lang/Integer;)Lcom/comraid/android/ComRaidConfiguration$Builder;
+	public final fun apiBaseUrl (Ljava/lang/String;)Lcom/comraid/android/ComRaidConfiguration$Builder;
+	public final fun build ()Lcom/comraid/android/ComRaidConfiguration;
+	public final fun defaultChannelId (Ljava/lang/String;)Lcom/comraid/android/ComRaidConfiguration$Builder;
+	public final fun defaultChannelName (Ljava/lang/String;)Lcom/comraid/android/ComRaidConfiguration$Builder;
+	public final fun displayForegroundNotifications (Z)Lcom/comraid/android/ComRaidConfiguration$Builder;
+}
+
+public final class com/comraid/android/ComRaidConfiguration$Companion {
+}
+
+public final class com/comraid/android/ComRaidConsent {
+	public static final field Companion Lcom/comraid/android/ComRaidConsent$Companion;
+	public static final field GRANTED Lcom/comraid/android/ComRaidConsent;
+	public static final field NOT_GRANTED Lcom/comraid/android/ComRaidConsent;
+	public static final field PENDING Lcom/comraid/android/ComRaidConsent;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/comraid/android/ComRaidConsent$Companion {
+}
+
+public final class com/comraid/android/ComRaidDiagnostics {
+	public static final field INSTANCE Lcom/comraid/android/ComRaidDiagnostics;
+	public static final fun addFailureListener (Lcom/comraid/android/ComRaidFailureListener;)Lcom/comraid/android/ComRaidListenerToken;
+	public static final fun getConsent (Landroid/content/Context;)Lcom/comraid/android/ComRaidConsent;
+	public static final fun isReportingEnabled (Landroid/content/Context;)Z
+	public static final fun removeFailureListener (Lcom/comraid/android/ComRaidListenerToken;)V
+	public static final fun setConsent (Landroid/content/Context;Lcom/comraid/android/ComRaidConsent;)V
+	public static final fun setLogLevel (Lcom/comraid/android/ComRaidLogLevel;)V
+	public static final fun setReportingEnabled (Landroid/content/Context;Z)V
+}
+
+public abstract class com/comraid/android/ComRaidException : java/lang/IllegalStateException {
+}
+
+public final class com/comraid/android/ComRaidException$ApiError : com/comraid/android/ComRaidException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class com/comraid/android/ComRaidException$ExactAlarmUnavailable : com/comraid/android/ComRaidException {
+	public fun <init> ()V
+}
+
+public final class com/comraid/android/ComRaidException$InvalidSchedule : com/comraid/android/ComRaidException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class com/comraid/android/ComRaidException$NotConfigured : com/comraid/android/ComRaidException {
+	public fun <init> ()V
+}
+
+public final class com/comraid/android/ComRaidException$NotReady : com/comraid/android/ComRaidException {
+	public fun <init> ()V
+}
+
+public final class com/comraid/android/ComRaidException$TimerNotFound : com/comraid/android/ComRaidException {
+	public fun <init> ()V
+}
+
+public final class com/comraid/android/ComRaidException$TimerNotPaused : com/comraid/android/ComRaidException {
+	public fun <init> ()V
+}
+
+public final class com/comraid/android/ComRaidFailureEvent {
+	public final fun getErrorClass ()Ljava/lang/String;
+	public final fun getHttpStatus ()Ljava/lang/Integer;
+	public final fun getOperation ()Ljava/lang/String;
+	public final fun getSdkVersion ()Ljava/lang/String;
+	public final fun getTimestampMs ()J
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/comraid/android/ComRaidFailureListener {
+	public abstract fun onFailure (Lcom/comraid/android/ComRaidFailureEvent;)V
+}
+
+public final class com/comraid/android/ComRaidListenerToken {
+}
+
+public final class com/comraid/android/ComRaidLiveActivity {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/comraid/android/ComRaidLiveActivity;
+	public static synthetic fun copy$default (Lcom/comraid/android/ComRaidLiveActivity;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/comraid/android/ComRaidLiveActivity;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/comraid/android/ComRaidLogLevel {
+	public static final field Companion Lcom/comraid/android/ComRaidLogLevel$Companion;
+	public static final field DEBUG Lcom/comraid/android/ComRaidLogLevel;
+	public static final field ERROR Lcom/comraid/android/ComRaidLogLevel;
+	public static final field INFO Lcom/comraid/android/ComRaidLogLevel;
+	public static final field NONE Lcom/comraid/android/ComRaidLogLevel;
+	public static final field WARN Lcom/comraid/android/ComRaidLogLevel;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun isAtLeast (Lcom/comraid/android/ComRaidLogLevel;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/comraid/android/ComRaidLogLevel$Companion {
+}
+
+public final class com/comraid/android/ComRaidNotification {
+	public static final field Companion Lcom/comraid/android/ComRaidNotification$Companion;
+	public static final field DEFAULT_PINNED_DURATION_MILLIS J
+	public static final field MAX_PINNED_DURATION_MILLIS J
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ZJ)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun component6 ()Z
+	public final fun component7 ()J
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ZJ)Lcom/comraid/android/ComRaidNotification;
+	public static synthetic fun copy$default (Lcom/comraid/android/ComRaidNotification;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ZJILjava/lang/Object;)Lcom/comraid/android/ComRaidNotification;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Ljava/lang/String;
+	public final fun getChannelId ()Ljava/lang/String;
+	public final fun getData ()Ljava/util/Map;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getPinned ()Z
+	public final fun getPinnedDurationMillis ()J
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/comraid/android/ComRaidNotification$Companion {
+}
+
+public final class com/comraid/android/ComRaidScheduleRequest {
+	public fun <init> (Lcom/comraid/android/ComRaidNotification;JLcom/comraid/android/SchedulePrecision;Lcom/comraid/android/FallbackPolicy;)V
+	public synthetic fun <init> (Lcom/comraid/android/ComRaidNotification;JLcom/comraid/android/SchedulePrecision;Lcom/comraid/android/FallbackPolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/comraid/android/ComRaidNotification;
+	public final fun component2 ()J
+	public final fun component3 ()Lcom/comraid/android/SchedulePrecision;
+	public final fun component4 ()Lcom/comraid/android/FallbackPolicy;
+	public final fun copy (Lcom/comraid/android/ComRaidNotification;JLcom/comraid/android/SchedulePrecision;Lcom/comraid/android/FallbackPolicy;)Lcom/comraid/android/ComRaidScheduleRequest;
+	public static synthetic fun copy$default (Lcom/comraid/android/ComRaidScheduleRequest;Lcom/comraid/android/ComRaidNotification;JLcom/comraid/android/SchedulePrecision;Lcom/comraid/android/FallbackPolicy;ILjava/lang/Object;)Lcom/comraid/android/ComRaidScheduleRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFallbackPolicy ()Lcom/comraid/android/FallbackPolicy;
+	public final fun getNotification ()Lcom/comraid/android/ComRaidNotification;
+	public final fun getPrecision ()Lcom/comraid/android/SchedulePrecision;
+	public final fun getTriggerAtMillis ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/comraid/android/ComRaidScheduleResult {
+	public fun <init> (Ljava/lang/String;Lcom/comraid/android/SchedulePrecision;Lcom/comraid/android/SchedulePrecision;JLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/comraid/android/SchedulePrecision;Lcom/comraid/android/SchedulePrecision;JLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lcom/comraid/android/SchedulePrecision;
+	public final fun component3 ()Lcom/comraid/android/SchedulePrecision;
+	public final fun component4 ()J
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Lcom/comraid/android/SchedulePrecision;Lcom/comraid/android/SchedulePrecision;JLjava/lang/String;)Lcom/comraid/android/ComRaidScheduleResult;
+	public static synthetic fun copy$default (Lcom/comraid/android/ComRaidScheduleResult;Ljava/lang/String;Lcom/comraid/android/SchedulePrecision;Lcom/comraid/android/SchedulePrecision;JLjava/lang/String;ILjava/lang/Object;)Lcom/comraid/android/ComRaidScheduleResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAppliedPrecision ()Lcom/comraid/android/SchedulePrecision;
+	public final fun getFallbackReason ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getRequestedPrecision ()Lcom/comraid/android/SchedulePrecision;
+	public final fun getTriggerAtMillis ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/comraid/android/ComRaidTimer {
+	public fun <init> (Ljava/lang/String;Lcom/comraid/android/ComRaidNotification;Lcom/comraid/android/TimerState;Ljava/lang/Long;JLcom/comraid/android/SchedulePrecision;Lcom/comraid/android/FallbackPolicy;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/comraid/android/ComRaidNotification;Lcom/comraid/android/TimerState;Ljava/lang/Long;JLcom/comraid/android/SchedulePrecision;Lcom/comraid/android/FallbackPolicy;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lcom/comraid/android/ComRaidNotification;
+	public final fun component3 ()Lcom/comraid/android/TimerState;
+	public final fun component4 ()Ljava/lang/Long;
+	public final fun component5 ()J
+	public final fun component6 ()Lcom/comraid/android/SchedulePrecision;
+	public final fun component7 ()Lcom/comraid/android/FallbackPolicy;
+	public final fun component8 ()Z
+	public final fun copy (Ljava/lang/String;Lcom/comraid/android/ComRaidNotification;Lcom/comraid/android/TimerState;Ljava/lang/Long;JLcom/comraid/android/SchedulePrecision;Lcom/comraid/android/FallbackPolicy;Z)Lcom/comraid/android/ComRaidTimer;
+	public static synthetic fun copy$default (Lcom/comraid/android/ComRaidTimer;Ljava/lang/String;Lcom/comraid/android/ComRaidNotification;Lcom/comraid/android/TimerState;Ljava/lang/Long;JLcom/comraid/android/SchedulePrecision;Lcom/comraid/android/FallbackPolicy;ZILjava/lang/Object;)Lcom/comraid/android/ComRaidTimer;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFallbackPolicy ()Lcom/comraid/android/FallbackPolicy;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getNotification ()Lcom/comraid/android/ComRaidNotification;
+	public final fun getPrecision ()Lcom/comraid/android/SchedulePrecision;
+	public final fun getRemainingDurationMillis ()J
+	public final fun getShowCountdown ()Z
+	public final fun getState ()Lcom/comraid/android/TimerState;
+	public final fun getTargetAtMillis ()Ljava/lang/Long;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/comraid/android/DeviceProperties {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Lcom/comraid/android/DeviceProperties;
+	public static synthetic fun copy$default (Lcom/comraid/android/DeviceProperties;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Lcom/comraid/android/DeviceProperties;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAppVersion ()Ljava/lang/String;
+	public final fun getCountry ()Ljava/lang/String;
+	public final fun getExtras ()Ljava/util/Map;
+	public final fun getLanguage ()Ljava/lang/String;
+	public final fun getLocale ()Ljava/lang/String;
+	public final fun getModel ()Ljava/lang/String;
+	public final fun getOs ()Ljava/lang/String;
+	public final fun getOsVersion ()Ljava/lang/String;
+	public final fun getSdkVersion ()Ljava/lang/String;
+	public final fun getTimezone ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/comraid/android/FallbackPolicy : java/lang/Enum {
+	public static final field FAIL Lcom/comraid/android/FallbackPolicy;
+	public static final field USE_INEXACT Lcom/comraid/android/FallbackPolicy;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/comraid/android/FallbackPolicy;
+	public static fun values ()[Lcom/comraid/android/FallbackPolicy;
+}
+
+public final class com/comraid/android/InAppButton {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/comraid/android/InAppButton;
+	public static synthetic fun copy$default (Lcom/comraid/android/InAppButton;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/comraid/android/InAppButton;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDeepLink ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/comraid/android/InAppLayout : java/lang/Enum {
+	public static final field BANNER_BOTTOM Lcom/comraid/android/InAppLayout;
+	public static final field BANNER_TOP Lcom/comraid/android/InAppLayout;
+	public static final field Companion Lcom/comraid/android/InAppLayout$Companion;
+	public static final field FULLSCREEN Lcom/comraid/android/InAppLayout;
+	public static final field MODAL Lcom/comraid/android/InAppLayout;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getWire ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/comraid/android/InAppLayout;
+	public static fun values ()[Lcom/comraid/android/InAppLayout;
+}
+
+public final class com/comraid/android/InAppLayout$Companion {
+	public final fun fromWire (Ljava/lang/String;)Lcom/comraid/android/InAppLayout;
+}
+
+public final class com/comraid/android/InAppMessage {
+	public fun <init> (Ljava/lang/String;Lcom/comraid/android/InAppLayout;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Long;Ljava/lang/Long;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/comraid/android/InAppLayout;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Long;Ljava/lang/Long;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lcom/comraid/android/InAppLayout;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/lang/Long;
+	public final fun component8 ()Ljava/lang/Long;
+	public final fun component9 ()Z
+	public final fun copy (Ljava/lang/String;Lcom/comraid/android/InAppLayout;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Long;Ljava/lang/Long;Z)Lcom/comraid/android/InAppMessage;
+	public static synthetic fun copy$default (Lcom/comraid/android/InAppMessage;Ljava/lang/String;Lcom/comraid/android/InAppLayout;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Long;Ljava/lang/Long;ZILjava/lang/Object;)Lcom/comraid/android/InAppMessage;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Ljava/lang/String;
+	public final fun getButtons ()Ljava/util/List;
+	public final fun getEndAtMillis ()Ljava/lang/Long;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getImageUrl ()Ljava/lang/String;
+	public final fun getLayout ()Lcom/comraid/android/InAppLayout;
+	public final fun getStartAtMillis ()Ljava/lang/Long;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isTest ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/comraid/android/InAppMessageHandle {
+	public abstract fun clicked (Ljava/lang/String;)V
+	public abstract fun dismissed ()V
+	public abstract fun impression ()V
+}
+
+public abstract interface class com/comraid/android/InAppMessageListener {
+	public fun didClick (Lcom/comraid/android/InAppMessage;Lcom/comraid/android/InAppButton;)V
+	public fun didDismiss (Lcom/comraid/android/InAppMessage;)V
+	public fun didDisplay (Lcom/comraid/android/InAppMessage;)V
+	public fun willDismiss (Lcom/comraid/android/InAppMessage;)V
+	public fun willDisplay (Lcom/comraid/android/InAppMessage;)V
+}
+
+public final class com/comraid/android/InAppMessageListener$DefaultImpls {
+	public static fun didClick (Lcom/comraid/android/InAppMessageListener;Lcom/comraid/android/InAppMessage;Lcom/comraid/android/InAppButton;)V
+	public static fun didDismiss (Lcom/comraid/android/InAppMessageListener;Lcom/comraid/android/InAppMessage;)V
+	public static fun didDisplay (Lcom/comraid/android/InAppMessageListener;Lcom/comraid/android/InAppMessage;)V
+	public static fun willDismiss (Lcom/comraid/android/InAppMessageListener;Lcom/comraid/android/InAppMessage;)V
+	public static fun willDisplay (Lcom/comraid/android/InAppMessageListener;Lcom/comraid/android/InAppMessage;)V
+}
+
+public abstract interface class com/comraid/android/InAppMessagePresenter {
+	public abstract fun present (Lcom/comraid/android/InAppMessage;Lcom/comraid/android/InAppMessageHandle;Ljava/util/Map;)V
+}
+
+public final class com/comraid/android/RemoteMessageAction {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/comraid/android/RemoteMessageAction;
+	public static synthetic fun copy$default (Lcom/comraid/android/RemoteMessageAction;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/comraid/android/RemoteMessageAction;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIcon ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/comraid/android/RemoteMessageEvent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component13 ()Ljava/lang/Integer;
+	public final fun component14 ()Ljava/lang/String;
+	public final fun component15 ()Ljava/lang/String;
+	public final fun component16 ()Ljava/lang/String;
+	public final fun component17 ()Ljava/lang/Long;
+	public final fun component18 ()Ljava/lang/Long;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/util/Map;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;)Lcom/comraid/android/RemoteMessageEvent;
+	public static synthetic fun copy$default (Lcom/comraid/android/RemoteMessageEvent;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;ILjava/lang/Object;)Lcom/comraid/android/RemoteMessageEvent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActionId ()Ljava/lang/String;
+	public final fun getActions ()Ljava/util/List;
+	public final fun getAndroidChannelId ()Ljava/lang/String;
+	public final fun getAttributionToken ()Ljava/lang/String;
+	public final fun getBadge ()Ljava/lang/Integer;
+	public final fun getBody ()Ljava/lang/String;
+	public final fun getCountdownEndsAt ()Ljava/lang/Long;
+	public final fun getData ()Ljava/util/Map;
+	public final fun getDeepLink ()Ljava/lang/String;
+	public final fun getDeliveryId ()Ljava/lang/String;
+	public final fun getImageUrl ()Ljava/lang/String;
+	public final fun getMessageId ()Ljava/lang/String;
+	public final fun getPinnedUntil ()Ljava/lang/Long;
+	public final fun getPriority ()Ljava/lang/String;
+	public final fun getSound ()Ljava/lang/String;
+	public final fun getSubtitle ()Ljava/lang/String;
+	public final fun getThreadId ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/comraid/android/RemoteMessageListener {
+	public abstract fun onRemoteMessage (Lcom/comraid/android/RemoteMessageEvent;)V
+}
+
+public final class com/comraid/android/SchedulePrecision : java/lang/Enum {
+	public static final field EXACT Lcom/comraid/android/SchedulePrecision;
+	public static final field INEXACT Lcom/comraid/android/SchedulePrecision;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/comraid/android/SchedulePrecision;
+	public static fun values ()[Lcom/comraid/android/SchedulePrecision;
+}
+
+public final class com/comraid/android/TimerState : java/lang/Enum {
+	public static final field CANCELLED Lcom/comraid/android/TimerState;
+	public static final field COMPLETED Lcom/comraid/android/TimerState;
+	public static final field PAUSED Lcom/comraid/android/TimerState;
+	public static final field RUNNING Lcom/comraid/android/TimerState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/comraid/android/TimerState;
+	public static fun values ()[Lcom/comraid/android/TimerState;
+}
+
+public abstract interface class com/comraid/android/TokenRefreshListener {
+	public abstract fun onTokenRefresh (Ljava/lang/String;)V
+}
+

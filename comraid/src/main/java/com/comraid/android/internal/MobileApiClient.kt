@@ -2,6 +2,7 @@ package com.comraid.android.internal
 
 import com.comraid.android.ComRaidException
 import com.comraid.android.DeviceProperties
+import com.comraid.android.internal.diagnostics.ErrorClassifier
 import org.json.JSONObject
 
 internal class MobileApiClient(
@@ -133,7 +134,7 @@ internal class MobileApiClient(
       HttpRequest(
         method = "GET",
         path = "/mobile/notification-categories?platform=android",
-        headers = mapOf("X-ComRaid-App-Id" to appId),
+        headers = baseHeaders(),
         body = null,
       ),
     )
@@ -170,10 +171,7 @@ internal class MobileApiClient(
       HttpRequest(
         method = "GET",
         path = "/mobile/subscriptions/$subscriptionId/in-app-messages",
-        headers = mapOf(
-          "X-ComRaid-App-Id" to appId,
-          "X-ComRaid-Subscription-Credential" to credential,
-        ),
+        headers = baseHeaders() + ("X-ComRaid-Subscription-Credential" to credential),
         body = null,
       ),
     )
@@ -201,12 +199,15 @@ internal class MobileApiClient(
     }
   }
 
+  private fun baseHeaders(): Map<String, String> =
+    mapOf("X-ComRaid-App-Id" to appId) + SdkHeaders.identification()
+
   private fun post(path: String, body: JSONObject): HttpResponse =
     transport.execute(
       HttpRequest(
         method = "POST",
         path = path,
-        headers = mapOf("X-ComRaid-App-Id" to appId),
+        headers = baseHeaders(),
         body = body.toString(),
       ),
     )
@@ -216,7 +217,7 @@ internal class MobileApiClient(
       HttpRequest(
         method = "PUT",
         path = path,
-        headers = mapOf("X-ComRaid-App-Id" to appId),
+        headers = baseHeaders(),
         body = body.toString(),
       ),
     )
@@ -227,7 +228,12 @@ internal class MobileApiClient(
         JSONObject(response.body).optJSONObject("error")?.optString("message")
       }.getOrNull()?.takeIf { it.isNotBlank() }
         ?: "HTTP ${response.statusCode}"
-      throw ComRaidException.ApiError(message)
+      val outcome = HttpOutcome.fromStatus(response.statusCode)
+      throw ComRaidException.ApiError(
+        message,
+        response.statusCode,
+        outcome.errorClass ?: ErrorClassifier.classifyHttp(response.statusCode),
+      )
     }
   }
 

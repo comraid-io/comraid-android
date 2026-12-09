@@ -1,6 +1,7 @@
 package com.comraid.android.internal
 
 import android.content.Context
+import com.comraid.android.internal.diagnostics.Diag
 
 internal data class BackgroundAckHelpers(
   val queue: AckQueue,
@@ -16,6 +17,7 @@ internal data class BackgroundAckHelpers(
         store = SharedPreferencesAckQueueStore(appContext),
         transport = transport,
         flushScheduler = WorkManagerAckFlushScheduler(appContext),
+        reporter = Diag.forContext(appContext),
       )
       return BackgroundAckHelpers(queue = queue, configuration = configuration)
     }

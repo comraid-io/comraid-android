@@ -1,6 +1,7 @@
 package com.comraid.android.internal
 
 import com.comraid.android.ComRaid
+import com.comraid.android.internal.diagnostics.Diag
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
@@ -16,7 +17,13 @@ import com.google.firebase.messaging.RemoteMessage
  */
 open class ComraidMessagingService : FirebaseMessagingService() {
   override fun onNewToken(token: String) {
-    runCatching { ComRaid.onPushTokenRefresh() }
+    // A failure (offline, 5xx, not yet configured) must not be lost: keep a flag and retry later.
+    TokenRefreshRetry.attempt(
+      state = TokenRefreshState(this),
+      refresh = { ComRaid.onPushTokenRefresh() },
+      scheduleRetry = { TokenRefreshScheduler.schedule(this) },
+      reporter = Diag.forContext(this),
+    )
   }
 
   override fun onMessageReceived(message: RemoteMessage) {

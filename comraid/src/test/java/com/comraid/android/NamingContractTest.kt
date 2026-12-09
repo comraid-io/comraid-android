@@ -19,9 +19,13 @@ class NamingContractTest {
     assertTrue("namespace must be com.comraid.android", text.contains("namespace = \"com.comraid.android\""))
     assertTrue(
       "Maven coordinates must stay io.comraid:comraid",
-      text.contains("coordinates(\"io.comraid\", \"comraid\""),
+      text.contains("groupId = \"io.comraid\"") && text.contains("artifactId = \"comraid\""),
     )
-    assertTrue("publishable version must be non-SNAPSHOT", text.contains("version = \"0.1.0\"") && !text.contains("SNAPSHOT"))
+    val props = locate("gradle.properties", "../gradle.properties").readText()
+    val declared = Regex("(?m)^comraidVersion=(.+)$").find(props)?.groupValues?.get(1)?.trim()
+    assertTrue("comraidVersion must be declared in gradle.properties", !declared.isNullOrBlank())
+    assertTrue("publishable version must be non-SNAPSHOT", !declared!!.contains("SNAPSHOT"))
+    assertTrue("build script must read the version from gradle.properties", text.contains("gradleProperty(\"comraidVersion\")"))
     assertFalse("legacy groupId com.comraide must be removed", text.contains("com.comraide"))
     assertFalse("legacy misspelling comraide must be removed", text.contains("comraide"))
   }

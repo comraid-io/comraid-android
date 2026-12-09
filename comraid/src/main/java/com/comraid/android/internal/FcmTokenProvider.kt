@@ -24,10 +24,10 @@ internal class FcmTokenProvider : TokenProvider {
         latch.countDown()
       }
     if (!latch.await(30, TimeUnit.SECONDS)) {
-      throw ComRaidException.ApiError("Timed out waiting for FCM registration token")
+      throw ComRaidException.ApiError("Timed out waiting for FCM registration token", null, "timeout")
     }
-    error?.let { throw ComRaidException.ApiError("Could not obtain FCM token: ${it.message}") }
+    error?.let { throw ComRaidException.ApiError("Could not obtain FCM token: ${it.message}", null, "platform") }
     return token?.takeIf { it.isNotBlank() }
-      ?: throw ComRaidException.ApiError("FCM registration token was empty")
+      ?: throw ComRaidException.ApiError("FCM registration token was empty", null, "platform")
   }
 }

@@ -6,11 +6,19 @@ import com.comraid.android.ComRaidTimer
 import com.comraid.android.FallbackPolicy
 import com.comraid.android.SchedulePrecision
 import com.comraid.android.TimerState
+import com.comraid.android.internal.diagnostics.CorruptionReporter
+import com.comraid.android.internal.diagnostics.Diag
+import com.comraid.android.internal.diagnostics.DiagnosticsReporter
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal class TimerStore(private val blob: JsonBlobStore) {
-  constructor(context: Context) : this(PrefsJsonBlobStore(context, PREFS_NAME, KEY))
+internal class TimerStore(
+  private val blob: JsonBlobStore,
+  reporter: DiagnosticsReporter = DiagnosticsReporter.NONE,
+) {
+  private val corruption = CorruptionReporter(reporter)
+
+  constructor(context: Context) : this(PrefsJsonBlobStore(context, PREFS_NAME, KEY), Diag.forContext(context))
 
   @Synchronized
   fun put(timer: ComRaidTimer) {
@@ -30,7 +38,11 @@ internal class TimerStore(private val blob: JsonBlobStore) {
     return runCatching {
       val array = JSONArray(raw)
       (0 until array.length()).map { decode(array.getJSONObject(it)) }
-    }.getOrElse { emptyList() }
+    }.getOrElse {
+      // Unreadable stored data is discarded (the next write replaces it).
+      corruption.parseFallback(raw)
+      emptyList()
+    }
   }
 
   @Synchronized

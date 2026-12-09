@@ -2,6 +2,9 @@ package com.comraid.android.internal
 
 import android.content.Context
 import com.comraid.android.ComRaidNotification
+import com.comraid.android.internal.diagnostics.CorruptionReporter
+import com.comraid.android.internal.diagnostics.Diag
+import com.comraid.android.internal.diagnostics.DiagnosticsReporter
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -13,15 +16,24 @@ internal data class ShownNotification(
   val expiresAt: Long,
 )
 
-internal class ShownStore(private val blob: JsonBlobStore) {
-  constructor(context: Context) : this(PrefsJsonBlobStore(context, "comraid.shown", "shown"))
+internal class ShownStore(
+  private val blob: JsonBlobStore,
+  reporter: DiagnosticsReporter = DiagnosticsReporter.NONE,
+) {
+  private val corruption = CorruptionReporter(reporter)
+
+  constructor(context: Context) : this(PrefsJsonBlobStore(context, "comraid.shown", "shown"), Diag.forContext(context))
 
   fun all(): List<ShownNotification> = synchronized(LOCK) {
     val raw = blob.read() ?: return emptyList()
     runCatching {
       val array = JSONArray(raw)
       (0 until array.length()).map { decode(array.getJSONObject(it)) }
-    }.getOrElse { emptyList() }
+    }.getOrElse {
+      // Unreadable stored data is discarded (the next write replaces it).
+      corruption.parseFallback(raw)
+      emptyList()
+    }
   }
 
   fun get(id: String): ShownNotification? = all().firstOrNull { it.notification.id == id }
