@@ -620,7 +620,7 @@ Releases are served by [JitPack](https://jitpack.io/#comraid-io/comraid-android)
 maven("https://jitpack.io")
 
 // app/build.gradle.kts, inside dependencies
-implementation("com.github.comraid-io:comraid-android:v0.1.0")
+implementation("com.github.comraid-io:comraid-android:v0.2.0")
 ```
 
 Local dry-run of the published artifacts:
@@ -632,5 +632,6 @@ Local dry-run of the published artifacts:
 ## Notes
 
 - Wire field is `external_user_id` (never `external_id`).
-- Subscription id, credential, and External user ID persist in encrypted SharedPreferences; after Logout the SDK clears that store and registers a fresh Subscription.
-- Package namespace is `com.comraid.android`; never `com.comraide`.
+- Subscription id, credential, and External user ID persist in a file encrypted with an Android Keystore key, in the no-backup folder, so Android never copies it to another device; after Logout the SDK clears that store and registers a fresh Subscription.
+- Package namespace is `com.comraid.android`; never `com.comraide`. Notification, schedule, timer, capability, device property, live activity, In-app message and error types are in `com.comraid.android.models`. Listeners (message, token refresh, in-app message and failure) are in `com.comraid.android.listeners`.
+- Your app needs `compileSdk` 36 and Android Gradle Plugin 8.9.1 or newer.

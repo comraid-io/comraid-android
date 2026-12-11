@@ -1,20 +1,17 @@
 package com.comraid.android.internal
 
 import android.content.Context
-import com.comraid.android.ComRaidNotification
-import com.comraid.android.ComRaidScheduleRequest
-import com.comraid.android.FallbackPolicy
-import com.comraid.android.SchedulePrecision
 import com.comraid.android.internal.diagnostics.CorruptionReporter
 import com.comraid.android.internal.diagnostics.Diag
 import com.comraid.android.internal.diagnostics.DiagnosticsReporter
+import com.comraid.android.models.ComRaidNotification
+import com.comraid.android.models.ComRaidScheduleRequest
+import com.comraid.android.models.FallbackPolicy
+import com.comraid.android.models.SchedulePrecision
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal class ScheduleStore(
-  private val blob: JsonBlobStore,
-  reporter: DiagnosticsReporter = DiagnosticsReporter.NONE,
-) {
+internal class ScheduleStore(private val blob: JsonBlobStore, reporter: DiagnosticsReporter = DiagnosticsReporter.NONE) {
   private val corruption = CorruptionReporter(reporter)
 
   constructor(context: Context) : this(PrefsJsonBlobStore(context, PREFS_NAME, KEY), Diag.forContext(context))
@@ -78,12 +75,12 @@ internal class ScheduleStore(
         pinned = value.optBoolean("pinned", false),
         pinnedDurationMillis = value.optLong(
           "pinnedDurationMillis",
-          ComRaidNotification.DEFAULT_PINNED_DURATION_MILLIS,
-        ),
+          ComRaidNotification.DEFAULT_PINNED_DURATION_MILLIS
+        )
       ),
       triggerAtMillis = value.getLong("triggerAtMillis"),
       precision = SchedulePrecision.valueOf(value.getString("precision")),
-      fallbackPolicy = FallbackPolicy.valueOf(value.getString("fallbackPolicy")),
+      fallbackPolicy = FallbackPolicy.valueOf(value.getString("fallbackPolicy"))
     )
   }
 

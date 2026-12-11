@@ -13,6 +13,12 @@ import com.comraid.android.internal.TokenProvider
 import com.comraid.android.internal.diagnostics.Diag
 import com.comraid.android.internal.diagnostics.FakeReporter
 import com.comraid.android.internal.diagnostics.Operations
+import com.comraid.android.models.ComRaidException
+import com.comraid.android.models.ComRaidNotification
+import com.comraid.android.models.ComRaidScheduleRequest
+import com.comraid.android.models.ComRaidScheduleResult
+import com.comraid.android.models.DeviceProperties
+import java.io.IOException
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,7 +26,6 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.IOException
 
 /** Seam: public entry points report their final outcome (register, session, local_restore) once. */
 class ComRaidOperationDiagnosticsTest {
@@ -47,14 +52,20 @@ class ComRaidOperationDiagnosticsTest {
     scheduleStore = ScheduleStore(InMemoryJsonBlobStore())
     ComRaid.configureForTests(
       configuration = ComRaidConfiguration(appId = "cr_app_test", smallIconResourceId = 1),
-      transport = { request -> requests += request; respond() },
-      tokenProvider = TokenProvider { tokenFails?.let { throw it }; token },
+      transport = { request ->
+        requests += request
+        respond()
+      },
+      tokenProvider = TokenProvider {
+        tokenFails?.let { throw it }
+        token
+      },
       subscriptionStore = store,
       scheduleStore = scheduleStore,
       timerStore = TimerStore(InMemoryJsonBlobStore()),
       scheduler = scheduler,
       deviceInfoProvider = DeviceInfoProvider { DeviceProperties() },
-      clock = { nowMs },
+      clock = { nowMs }
     )
   }
 
@@ -91,7 +102,7 @@ class ComRaidOperationDiagnosticsTest {
       configuration = ComRaidConfiguration(appId = "cr_app_test", smallIconResourceId = 1),
       transport = { throw failing },
       tokenProvider = TokenProvider { token },
-      subscriptionStore = store,
+      subscriptionStore = store
     )
     assertThrows(IOException::class.java) { ComRaid.registerBlocking() }
     assertEquals(listOf("register:timeout", "register:network"), reporter.summary(Operations.REGISTER))

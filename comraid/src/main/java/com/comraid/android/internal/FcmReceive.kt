@@ -16,7 +16,7 @@ internal object FcmReceive {
     notificationTitle: String?,
     notificationBody: String?,
     hasFcmNotificationBlock: Boolean,
-    appInForeground: Boolean,
+    appInForeground: Boolean
   ) {
     // A Live activity is drawn as a live update: no host listener event, no Delivery to ACK.
     if (LiveUpdateReceive.handleFcmData(context, data)) return
@@ -27,7 +27,7 @@ internal object FcmReceive {
       PushPayload.fromFcmData(
         data = data,
         notificationTitle = notificationTitle,
-        notificationBody = notificationBody,
+        notificationBody = notificationBody
       )
     } catch (e: Exception) {
       reporter.throwable(Operations.PUSH_RECEIVE, e)
@@ -49,7 +49,7 @@ internal object FcmReceive {
       helpers = helpers,
       data = payload,
       hasFcmNotificationBlock = hasFcmNotificationBlock,
-      appInForeground = appInForeground,
+      appInForeground = appInForeground
     )
   }
 }

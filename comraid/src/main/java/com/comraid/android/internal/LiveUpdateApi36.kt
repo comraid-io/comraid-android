@@ -21,7 +21,7 @@ internal object LiveUpdateApi36 {
       builder.setStyle(
         Notification.ProgressStyle()
           .setProgress(progress)
-          .setProgressSegments(listOf(Notification.ProgressStyle.Segment(100))),
+          .setProgressSegments(listOf(Notification.ProgressStyle.Segment(100)))
       )
     }
     builder.addExtras(Bundle().apply { putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true) })

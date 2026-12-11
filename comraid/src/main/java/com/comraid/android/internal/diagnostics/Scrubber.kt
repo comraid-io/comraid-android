@@ -38,6 +38,6 @@ internal object Scrubber {
     androidVersion = dim(d.androidVersion),
     manufacturer = dim(d.manufacturer, lowercase = true),
     model = dim(d.model),
-    appVersion = dim(d.appVersion),
+    appVersion = dim(d.appVersion)
   )
 }

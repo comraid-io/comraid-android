@@ -1,17 +1,19 @@
 package com.comraid.android
 
+import com.comraid.android.internal.ForegroundCounter
 import com.comraid.android.internal.HttpRequest
 import com.comraid.android.internal.HttpResponse
 import com.comraid.android.internal.HttpTransport
 import com.comraid.android.internal.InMemorySubscriptionStore
 import com.comraid.android.internal.TokenProvider
+import com.comraid.android.models.DeviceProperties
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 class ComRaidLifecycleAndConcurrencyTest {
   private lateinit var store: InMemorySubscriptionStore
@@ -37,12 +39,12 @@ class ComRaidLifecycleAndConcurrencyTest {
         } else {
           HttpResponse(
             201,
-            """{"subscription_id":"sub-1","subscription_credential":"cred-1","channel":"push","anonymous":false,"platform":"android","provider":"fcm"}""",
+            """{"subscription_id":"sub-1","subscription_credential":"cred-1","channel":"push","anonymous":false,"platform":"android","provider":"fcm"}"""
           )
         }
       },
       tokenProvider = TokenProvider { "token" },
-      subscriptionStore = store,
+      subscriptionStore = store
     )
   }
 
@@ -80,7 +82,7 @@ class ComRaidLifecycleAndConcurrencyTest {
   fun foreground_counter_configure_after_first_activity_started() {
     var fg = 0
     var bg = 0
-    val counter = ComRaid.ForegroundCounter({ fg++ }, { bg++ })
+    val counter = ForegroundCounter({ fg++ }, { bg++ })
 
     // The first Activity was started before configure(): only its resume and stop are seen.
     counter.resumed()
@@ -97,7 +99,7 @@ class ComRaidLifecycleAndConcurrencyTest {
   fun foreground_counter_never_goes_negative() {
     var fg = 0
     var bg = 0
-    val counter = ComRaid.ForegroundCounter({ fg++ }, { bg++ })
+    val counter = ForegroundCounter({ fg++ }, { bg++ })
 
     counter.stopped() // stop of an Activity that was never counted
     assertEquals(0, bg)

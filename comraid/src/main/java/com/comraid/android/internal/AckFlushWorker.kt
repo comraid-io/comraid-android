@@ -5,10 +5,7 @@ import androidx.work.Worker
 import androidx.work.WorkerParameters
 
 /** WorkManager entry point: flushes the durable ACK queue when the network is available. */
-internal class AckFlushWorker(
-  context: Context,
-  params: WorkerParameters,
-) : Worker(context, params) {
+internal class AckFlushWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
   override fun doWork(): Result {
     val helpers = BackgroundAckHelpers.from(applicationContext) ?: return Result.success()
     return try {

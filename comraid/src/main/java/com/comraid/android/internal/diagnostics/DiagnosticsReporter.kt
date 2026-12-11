@@ -1,8 +1,9 @@
 package com.comraid.android.internal.diagnostics
 
 import android.content.Context
-import com.comraid.android.ComRaidException
+import androidx.annotation.VisibleForTesting
 import com.comraid.android.internal.HttpOutcome
+import com.comraid.android.models.ComRaidException
 
 /** Operation wire names (the server accepts `^[a-z][a-z0-9_]{1,31}$`). */
 internal object Operations {
@@ -68,7 +69,7 @@ internal class RecorderReporter(private val recorder: () -> DiagnosticsRecorder?
           recorder()?.recordFailure(
             operation,
             errorClass ?: ErrorClassifier.classifyHttp(status!!),
-            status,
+            status
           )
           return
         }
@@ -81,6 +82,7 @@ internal class RecorderReporter(private val recorder: () -> DiagnosticsRecorder?
 
 internal object Diag {
   /** Test seam: replaces every reporter handed out by [forContext]. */
+  @VisibleForTesting
   @Volatile
   var override: DiagnosticsReporter? = null
 

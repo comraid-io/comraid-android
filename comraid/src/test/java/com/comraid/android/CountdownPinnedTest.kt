@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // reads alarm fields the shadow only exposes this way
+
 package com.comraid.android
 
 import android.app.Activity
@@ -22,6 +24,10 @@ import com.comraid.android.internal.ScheduleStore
 import com.comraid.android.internal.ShownStore
 import com.comraid.android.internal.TimerStore
 import com.comraid.android.internal.TokenProvider
+import com.comraid.android.models.ComRaidException
+import com.comraid.android.models.ComRaidNotification
+import com.comraid.android.models.ComRaidScheduleRequest
+import com.comraid.android.models.ComRaidScheduleResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -64,7 +70,7 @@ class CountdownPinnedTest {
 
         override fun cancel(id: String) = Unit
       },
-      context = app,
+      context = app
     )
   }
 
@@ -186,7 +192,7 @@ class CountdownPinnedTest {
     assertNotNull(shown().single().deleteIntent)
     ComraidNotificationStateReceiver().onReceive(
       app,
-      Intent(ComraidNotificationStateReceiver.ACTION_DISMISSED).putExtra(ComraidScheduler.EXTRA_ID, "p"),
+      Intent(ComraidNotificationStateReceiver.ACTION_DISMISSED).putExtra(ComraidScheduler.EXTRA_ID, "p")
     )
     manager.cancelAll()
     ComRaid.restoreForTests()
@@ -310,7 +316,7 @@ class CountdownPinnedTest {
         .putExtra(ComraidScheduler.EXTRA_BODY, "B")
         .putExtra(ComraidScheduler.EXTRA_CHANNEL_ID, "comraid.general")
         .putExtra(ComraidScheduler.EXTRA_SMALL_ICON, android.R.drawable.sym_def_app_icon)
-        .putExtra(ComraidScheduler.EXTRA_PINNED, pinned),
+        .putExtra(ComraidScheduler.EXTRA_PINNED, pinned)
     )
   }
 }

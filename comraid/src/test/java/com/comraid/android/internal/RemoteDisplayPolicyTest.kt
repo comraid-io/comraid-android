@@ -12,17 +12,17 @@ class RemoteDisplayPolicyTest {
   private val alertData = mapOf(
     "cr_delivery_id" to "d1",
     "cr_title" to "Hello",
-    "cr_body" to "World",
+    "cr_body" to "World"
   )
 
   private val dataOnlyData = alertData + mapOf("cr_data_only" to "true")
 
   private val actionsData = alertData + mapOf(
-    "cr_actions" to """[{"id":"accept","text":"Accept"}]""",
+    "cr_actions" to """[{"id":"accept","text":"Accept"}]"""
   )
 
   private val dataOnlyWithActions = dataOnlyData + mapOf(
-    "cr_actions" to """[{"id":"accept","text":"Accept"}]""",
+    "cr_actions" to """[{"id":"accept","text":"Accept"}]"""
   )
 
   @Test
@@ -32,16 +32,16 @@ class RemoteDisplayPolicyTest {
         data = dataOnlyData,
         hasFcmNotificationBlock = false,
         appInForeground = true,
-        displayForegroundNotifications = true,
-      ),
+        displayForegroundNotifications = true
+      )
     )
     assertFalse(
       RemoteDisplayPolicy.shouldAutoDisplay(
         data = dataOnlyWithActions,
         hasFcmNotificationBlock = false,
         appInForeground = false,
-        displayForegroundNotifications = true,
-      ),
+        displayForegroundNotifications = true
+      )
     )
   }
 
@@ -52,8 +52,8 @@ class RemoteDisplayPolicyTest {
         data = alertData,
         hasFcmNotificationBlock = true,
         appInForeground = true,
-        displayForegroundNotifications = true,
-      ),
+        displayForegroundNotifications = true
+      )
     )
   }
 
@@ -64,16 +64,16 @@ class RemoteDisplayPolicyTest {
         data = alertData,
         hasFcmNotificationBlock = true,
         appInForeground = true,
-        displayForegroundNotifications = false,
-      ),
+        displayForegroundNotifications = false
+      )
     )
     assertFalse(
       RemoteDisplayPolicy.shouldAutoDisplay(
         data = actionsData,
         hasFcmNotificationBlock = false,
         appInForeground = true,
-        displayForegroundNotifications = false,
-      ),
+        displayForegroundNotifications = false
+      )
     )
   }
 
@@ -84,8 +84,8 @@ class RemoteDisplayPolicyTest {
         data = alertData,
         hasFcmNotificationBlock = true,
         appInForeground = false,
-        displayForegroundNotifications = true,
-      ),
+        displayForegroundNotifications = true
+      )
     )
   }
 
@@ -96,8 +96,8 @@ class RemoteDisplayPolicyTest {
         data = alertData,
         hasFcmNotificationBlock = false,
         appInForeground = false,
-        displayForegroundNotifications = true,
-      ),
+        displayForegroundNotifications = true
+      )
     )
   }
 
@@ -108,8 +108,8 @@ class RemoteDisplayPolicyTest {
         data = actionsData,
         hasFcmNotificationBlock = false,
         appInForeground = false,
-        displayForegroundNotifications = true,
-      ),
+        displayForegroundNotifications = true
+      )
     )
   }
 
@@ -121,8 +121,8 @@ class RemoteDisplayPolicyTest {
         data = alertData,
         hasFcmNotificationBlock = false,
         appInForeground = false,
-        displayForegroundNotifications = false,
-      ),
+        displayForegroundNotifications = false
+      )
     )
   }
 
@@ -133,8 +133,8 @@ class RemoteDisplayPolicyTest {
         data = mapOf("cr_delivery_id" to "d1", "cr_body" to "only body"),
         hasFcmNotificationBlock = false,
         appInForeground = true,
-        displayForegroundNotifications = true,
-      ),
+        displayForegroundNotifications = true
+      )
     )
   }
 }

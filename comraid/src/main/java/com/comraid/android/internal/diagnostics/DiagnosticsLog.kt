@@ -1,10 +1,10 @@
 package com.comraid.android.internal.diagnostics
 
 import android.util.Log
-import com.comraid.android.ComRaidLogLevel
 import com.comraid.android.ComRaidFailureEvent
-import com.comraid.android.ComRaidFailureListener
 import com.comraid.android.ComRaidListenerToken
+import com.comraid.android.ComRaidLogLevel
+import com.comraid.android.listeners.ComRaidFailureListener
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors

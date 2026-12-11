@@ -1,3 +1,5 @@
+@file:Suppress("unused") // public API: called by host apps
+
 package com.comraid.android
 
 /**
@@ -9,7 +11,7 @@ package com.comraid.android
  * [subtitle] is exposed for parity; Android trays never draw it.
  * [priority] is always `"high"` or `"normal"` on received events (default `"high"`).
  */
-data class RemoteMessageEvent(
+public data class RemoteMessageEvent(
   val messageId: String?,
   val deliveryId: String?,
   val attributionToken: String? = null,
@@ -29,11 +31,7 @@ data class RemoteMessageEvent(
   /** End of a Countdown Notification, Unix epoch milliseconds. Null when there is no countdown. */
   val countdownEndsAt: Long? = null,
   /** When a Pinned Notification stops being pinned, Unix epoch milliseconds. Null when not pinned. */
-  val pinnedUntil: Long? = null,
+  val pinnedUntil: Long? = null
 )
 
-data class RemoteMessageAction(
-  val id: String,
-  val text: String,
-  val icon: String? = null,
-)
+public data class RemoteMessageAction(val id: String, val text: String, val icon: String? = null)

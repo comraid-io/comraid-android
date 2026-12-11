@@ -1,6 +1,6 @@
 package com.comraid.android.internal
 
-import com.comraid.android.ComRaidException
+import com.comraid.android.models.ComRaidException
 import com.google.firebase.messaging.FirebaseMessaging
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -10,6 +10,7 @@ import java.util.concurrent.TimeUnit
  * The host app must put Firebase Messaging on the classpath.
  */
 internal class FcmTokenProvider : TokenProvider {
+  @Suppress("DEPRECATION") // FCM token API, deprecated in firebase-messaging 26
   override fun currentToken(): String {
     val latch = CountDownLatch(1)
     var token: String? = null

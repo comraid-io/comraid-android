@@ -29,6 +29,7 @@ internal object LiveUpdateReceive {
         store.clearEnded(message.activityId)
         LiveUpdateNotifier.showOngoing(context, configuration, message)
       }
+
       LiveUpdate.Op.UPDATE -> {
         // Gone for good: the user swiped it away, or the server already ended it (FCM can deliver a
         // late update after the end).
@@ -36,6 +37,7 @@ internal object LiveUpdateReceive {
           LiveUpdateNotifier.showOngoing(context, configuration, message)
         }
       }
+
       LiveUpdate.Op.END -> {
         store.clearDismissed(message.activityId)
         store.markEnded(message.activityId)

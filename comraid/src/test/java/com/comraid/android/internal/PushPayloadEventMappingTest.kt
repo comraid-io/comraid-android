@@ -39,7 +39,7 @@ class PushPayloadEventMappingTest {
       "cr_image_url" to "https://x",
       "cr_subtitle" to "Extra line",
       "cr_android_channel_id" to "general",
-      "cr_priority" to "high",
+      "cr_priority" to "high"
     )
     val sender = PushPayload.senderData(data)
     assertEquals(mapOf("path" to "/orders/1", "params" to """{"id":1}"""), sender)
@@ -54,7 +54,7 @@ class PushPayloadEventMappingTest {
       "cr_attribution_token" to "tok",
       "cr_message_id" to "m1",
       "cr_title" to "Hi",
-      "path" to "/home",
+      "path" to "/home"
     )
     val extras = PushPayload.openIntentExtras(source)
     assertEquals("d1", extras["cr_delivery_id"])

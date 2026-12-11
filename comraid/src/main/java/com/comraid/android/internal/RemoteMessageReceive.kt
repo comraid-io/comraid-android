@@ -17,7 +17,7 @@ internal object RemoteMessageReceive {
     helpers: BackgroundAckHelpers,
     data: Map<String, String>,
     hasFcmNotificationBlock: Boolean,
-    appInForeground: Boolean,
+    appInForeground: Boolean
   ) {
     // Reported once per message: push_receive covers the hand-off (durable ACK + listeners),
     // push_display covers drawing the notification, so one failure is never counted twice.
@@ -37,7 +37,7 @@ internal object RemoteMessageReceive {
       data = data,
       hasFcmNotificationBlock = hasFcmNotificationBlock,
       appInForeground = appInForeground,
-      displayForegroundNotifications = helpers.configuration.displayForegroundNotifications,
+      displayForegroundNotifications = helpers.configuration.displayForegroundNotifications
     )
     if (shouldDisplay) {
       NotificationChannels.ensureDefault(context, helpers.configuration)

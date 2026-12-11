@@ -5,6 +5,6 @@ package com.comraid.android.internal
  * Host apps provide Firebase Messaging on the classpath; production uses
  * [FcmTokenProvider]. Tests inject a fake.
  */
-fun interface TokenProvider {
-  fun currentToken(): String
+public fun interface TokenProvider {
+  public fun currentToken(): String
 }

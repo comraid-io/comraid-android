@@ -3,11 +3,19 @@ package com.comraid.android.internal
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.comraid.android.ComRaidNotification
+import com.comraid.android.models.ComRaidNotification
 
 internal class ComraidAlarmReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     val id = intent.getStringExtra(ComraidScheduler.EXTRA_ID) ?: return
+    val appContext = context.applicationContext
+    if (TimerStore(appContext).all().any { it.id == id && it.restsAtZero }) {
+      // Backup for the system time limit. Nothing new is posted: the countdown itself is the ending.
+      LocalNotifications.finishCountdown(appContext, id, System.currentTimeMillis())
+      ScheduleStore(appContext).remove(id)
+      TimerStore(appContext).markCompleted(id)
+      return
+    }
     val title = intent.getStringExtra(ComraidScheduler.EXTRA_TITLE) ?: return
     val body = intent.getStringExtra(ComraidScheduler.EXTRA_BODY) ?: ""
     val channelId = intent.getStringExtra(ComraidScheduler.EXTRA_CHANNEL_ID) ?: return
@@ -25,11 +33,10 @@ internal class ComraidAlarmReceiver : BroadcastReceiver() {
       pinned = intent.getBooleanExtra(ComraidScheduler.EXTRA_PINNED, false),
       pinnedDurationMillis = intent.getLongExtra(
         ComraidScheduler.EXTRA_PINNED_DURATION,
-        ComRaidNotification.DEFAULT_PINNED_DURATION_MILLIS,
-      ),
+        ComRaidNotification.DEFAULT_PINNED_DURATION_MILLIS
+      )
     )
     LocalNotifications.showDue(context, notification, channelId, icon, System.currentTimeMillis())
-    val appContext = context.applicationContext
     ScheduleStore(appContext).remove(id)
     TimerStore(appContext).markCompleted(id)
   }

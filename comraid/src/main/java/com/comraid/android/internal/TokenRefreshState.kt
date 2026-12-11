@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit
  */
 internal class TokenRefreshState(private val preferences: SharedPreferences) {
   constructor(context: Context) : this(
-    context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE),
+    context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
   )
 
   val isDirty: Boolean
@@ -52,7 +52,7 @@ internal object TokenRefreshRetry {
     state: TokenRefreshState,
     refresh: () -> Unit,
     scheduleRetry: () -> Unit,
-    reporter: DiagnosticsReporter = DiagnosticsReporter.NONE,
+    reporter: DiagnosticsReporter = DiagnosticsReporter.NONE
   ): Boolean {
     state.markDirty()
     return try {
@@ -83,10 +83,7 @@ internal object TokenRefreshScheduler {
 }
 
 /** WorkManager entry point: re-sends the current FCM token when a refresh previously failed. */
-internal class TokenRefreshWorker(
-  context: Context,
-  params: WorkerParameters,
-) : Worker(context, params) {
+internal class TokenRefreshWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
   override fun doWork(): Result {
     val state = TokenRefreshState(applicationContext)
     if (!state.isDirty) return Result.success()
@@ -94,7 +91,7 @@ internal class TokenRefreshWorker(
     var called = false
     return try {
       val configuration = SdkConfigStore(applicationContext).load() ?: return Result.success()
-      val store = SharedPreferencesSubscriptionStore(applicationContext)
+      val store = EncryptedSubscriptionStore.forContext(applicationContext)
       val id = store.subscriptionId
       val credential = store.credential
       if (!id.isNullOrBlank() && !credential.isNullOrBlank()) {
@@ -104,7 +101,7 @@ internal class TokenRefreshWorker(
           id,
           credential,
           FcmTokenProvider().currentToken(),
-          AndroidDeviceInfoProvider(applicationContext).collect(),
+          AndroidDeviceInfoProvider(applicationContext).collect()
         )
       }
       // No Subscription yet: the next register() sends the current token anyway.

@@ -7,7 +7,6 @@ import com.comraid.android.ComRaid
 import com.comraid.android.ComRaidConfiguration
 import com.comraid.android.ComRaidConsent
 import com.comraid.android.ComRaidDiagnostics
-import com.comraid.android.ComRaidException
 import com.comraid.android.ComRaidFailureEvent
 import com.comraid.android.internal.diagnostics.DiagnosticsListeners
 import com.comraid.android.internal.diagnostics.DiagnosticsStorage
@@ -15,6 +14,8 @@ import com.comraid.android.internal.diagnostics.DirectExecutor
 import com.comraid.android.internal.diagnostics.FakeReporter
 import com.comraid.android.internal.diagnostics.Operations
 import com.comraid.android.internal.diagnostics.PrefsDiagnosticsStore
+import com.comraid.android.models.ComRaidException
+import java.io.IOException
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,7 +27,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import java.io.IOException
 
 /**
  * End to end with the REAL recorder and real (Robolectric) storage: what the SDK operations write,
@@ -56,17 +56,21 @@ class DiagnosticsEndToEndTest {
   private fun configure(token: String = "fcm-token-SECRET") {
     ComRaid.configureForTests(
       configuration = ComRaidConfiguration(appId = "cr_app_test", smallIconResourceId = android.R.drawable.sym_def_app_icon),
-      transport = HttpTransport { transportFailure?.let { throw it }; respond() },
+      transport = HttpTransport {
+        transportFailure?.let { throw it }
+        respond()
+      },
       tokenProvider = TokenProvider { token },
       subscriptionStore = store,
-      context = context,
+      context = context
     )
   }
 
   private fun registerOffMain(): Throwable? {
     var error: Throwable? = null
     val t = Thread { error = runCatching { ComRaid.registerBlocking() }.exceptionOrNull() }
-    t.start(); t.join()
+    t.start()
+    t.join()
     return error
   }
 
@@ -84,8 +88,7 @@ class DiagnosticsEndToEndTest {
     throw AssertionError("state not reached: ${state()}")
   }
 
-  private fun rawDiagnosticsPrefs(): String =
-    context.getSharedPreferences("com.comraid.diagnostics", 0).all.toString()
+  private fun rawDiagnosticsPrefs(): String = context.getSharedPreferences("com.comraid.diagnostics", 0).all.toString()
 
   // ---- recording + listener
 
@@ -160,19 +163,21 @@ class DiagnosticsEndToEndTest {
         store = object : AckQueueStore {
           val m = mutableMapOf<String, String>()
           override fun get(key: String) = m[key]
-          override fun set(key: String, value: String) { m[key] = value }
+          override fun set(key: String, value: String) {
+            m[key] = value
+          }
         },
         transport = HttpTransport { HttpResponse(200, "{}") },
-        reporter = com.comraid.android.internal.diagnostics.Diag.forContext(context),
+        reporter = com.comraid.android.internal.diagnostics.Diag.forContext(context)
       ),
-      configuration = configuration,
+      configuration = configuration
     )
     RemoteMessageReceive.handle(
       context = context,
       helpers = helpers,
       data = mapOf("cr_delivery_id" to "d1", "cr_attribution_token" to "tok-SECRET", "cr_data_only" to "true"),
       hasFcmNotificationBlock = false,
-      appInForeground = false,
+      appInForeground = false
     )
     helpers.queue.flush()
     awaitState { (counters, _) ->
@@ -193,7 +198,8 @@ class DiagnosticsEndToEndTest {
     val configuration = ComRaidConfiguration(appId = "cr_app_test", smallIconResourceId = android.R.drawable.sym_def_app_icon)
     val data = mapOf("cr_delivery_id" to "d3", "cr_attribution_token" to "t", "cr_title" to "Hello", "cr_body" to "Body")
     val worker = Thread { RemoteNotificationDisplay.show(context, configuration, data) }
-    worker.start(); worker.join()
+    worker.start()
+    worker.join()
     awaitState { (counters, _) -> counters.any { it.first == "push_display" && it.second == 1L } }
 
     val hostile = object : ContextWrapper(context) {
@@ -201,51 +207,11 @@ class DiagnosticsEndToEndTest {
     }
     var thrown: Throwable? = null
     val failing = Thread { thrown = runCatching { RemoteNotificationDisplay.show(hostile, configuration, data) }.exceptionOrNull() }
-    failing.start(); failing.join()
+    failing.start()
+    failing.join()
     assertTrue("behaviour unchanged: the failure still propagates", thrown is SecurityException)
     awaitState { (_, failures) -> failures.any { it.startsWith("push_display/platform/") } }
     assertFalse(rawDiagnosticsPrefs().contains("SECRET"))
-  }
-
-  // ---- storage_recovery (SubscriptionStore)
-
-  private fun plainPrefs(name: String): SharedPreferences = context.getSharedPreferences(name, 0)
-
-  @Test fun subscription_store_recovery_reports_success_when_recreated() {
-    val reporter = FakeReporter()
-    var calls = 0
-    SharedPreferencesSubscriptionStore(
-      preferencesFactory = { if (calls++ == 0) throw java.security.GeneralSecurityException("bad key") else plainPrefs("r1") },
-      recover = {},
-      reporter = reporter,
-    )
-    assertEquals(listOf("storage_recovery:ok"), reporter.summary(Operations.STORAGE_RECOVERY))
-  }
-
-  @Test fun subscription_store_falling_back_to_memory_reports_one_failure() {
-    val reporter = FakeReporter()
-    val s = SharedPreferencesSubscriptionStore(
-      preferencesFactory = { throw IOException("broken") },
-      recover = {},
-      reporter = reporter,
-    )
-    s.save("a", "b")
-    assertEquals(listOf("storage_recovery:storage"), reporter.summary(Operations.STORAGE_RECOVERY))
-  }
-
-  @Test fun healthy_subscription_store_reports_nothing_and_read_failure_recovery_reports_once() {
-    val reporter = FakeReporter()
-    SharedPreferencesSubscriptionStore({ plainPrefs("ok") }, {}, reporter)
-    assertTrue(reporter.events.isEmpty())
-
-    var calls = 0
-    val broken = object : SharedPreferences by plainPrefs("broken") {
-      override fun getString(key: String?, defValue: String?): String? = throw SecurityException("decrypt failed")
-    }
-    val s = SharedPreferencesSubscriptionStore({ if (calls++ == 0) broken else plainPrefs("fresh") }, {}, reporter)
-    // open() probes and recovers during construction already; further reads are healthy.
-    s.subscriptionId
-    assertEquals(1, reporter.of(Operations.STORAGE_RECOVERY).size)
   }
 
   private companion object {

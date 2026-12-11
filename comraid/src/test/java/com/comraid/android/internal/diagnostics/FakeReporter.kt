@@ -19,9 +19,12 @@ internal class FakeReporter : DiagnosticsReporter {
 
   override fun throwable(operation: String, t: Throwable) {
     // Same mapping as the production reporter: type only, never the message.
-    val ec = (t as? com.comraid.android.ComRaidException.ApiError)?.let { it.errorClass ?: it.httpStatus?.let(ErrorClassifier::classifyHttp) }
-      ?: ErrorClassifier.classify(t)
-    events += Event(operation, ec, (t as? com.comraid.android.ComRaidException.ApiError)?.httpStatus)
+    val ec =
+      (t as? com.comraid.android.models.ComRaidException.ApiError)?.let {
+        it.errorClass ?: it.httpStatus?.let(ErrorClassifier::classifyHttp)
+      }
+        ?: ErrorClassifier.classify(t)
+    events += Event(operation, ec, (t as? com.comraid.android.models.ComRaidException.ApiError)?.httpStatus)
   }
 
   fun of(operation: String) = events.filter { it.operation == operation }

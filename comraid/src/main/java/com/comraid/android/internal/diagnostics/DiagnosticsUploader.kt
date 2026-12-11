@@ -6,8 +6,6 @@ import com.comraid.android.internal.HttpTransport
 import com.comraid.android.internal.SdkConfigStore
 import com.comraid.android.internal.SdkVersion
 import com.comraid.android.internal.UrlConnectionHttpTransport
-import org.json.JSONArray
-import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -15,6 +13,8 @@ import java.util.TimeZone
 import java.util.UUID
 import kotlin.math.min
 import kotlin.math.pow
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** Where and as whom to send. Integration point: the wiring wave may supply its own. */
 internal class DiagnosticsEndpoint(val appId: String, val transport: HttpTransport)
@@ -31,7 +31,7 @@ internal class DiagnosticsUploader(
   private val endpointProvider: () -> DiagnosticsEndpoint?,
   private val sdkVersion: String = SdkVersion.VALUE,
   private val clock: () -> Long = { System.currentTimeMillis() },
-  private val idGenerator: () -> String = { UUID.randomUUID().toString() },
+  private val idGenerator: () -> String = { UUID.randomUUID().toString() }
 ) {
 
   fun flush(): FlushStatus {
@@ -60,7 +60,12 @@ internal class DiagnosticsUploader(
         ?: break
       val allowed = storage.update { s ->
         s.rollDay(day)
-        if (s.batchesToday >= settings.maxBatchesPerDay()) false else { s.batchesToday++; true }
+        if (s.batchesToday >= settings.maxBatchesPerDay()) {
+          false
+        } else {
+          s.batchesToday++
+          true
+        }
       }
       if (!allowed) {
         DiagnosticsLog.debug("diagnostics: daily batch cap reached; keeping queued batches")
@@ -68,6 +73,7 @@ internal class DiagnosticsUploader(
       }
       when (val outcome = send(endpoint, batch)) {
         Outcome.Sent, Outcome.Drop -> storage.withPending { it.removeAll { b -> b.batchId == batch.batchId } }
+
         is Outcome.Retry -> {
           storage.withPending { list ->
             val i = list.indexOfFirst { it.batchId == batch.batchId }
@@ -94,38 +100,41 @@ internal class DiagnosticsUploader(
     data class Retry(val at: Long?) : Outcome()
   }
 
-  private fun send(endpoint: DiagnosticsEndpoint, batch: PendingBatch): Outcome {
-    return try {
-      val response = endpoint.transport.execute(
-        HttpRequest(
-          method = "POST",
-          path = PATH,
-          headers = mapOf(
-            "X-ComRaid-App-Id" to endpoint.appId,
-            "User-Agent" to "ComRaid-Android/$sdkVersion",
-            "X-ComRaid-SDK" to "android/$sdkVersion",
-          ),
-          body = batch.body,
+  private fun send(endpoint: DiagnosticsEndpoint, batch: PendingBatch): Outcome = try {
+    val response = endpoint.transport.execute(
+      HttpRequest(
+        method = "POST",
+        path = PATH,
+        headers = mapOf(
+          "X-ComRaid-App-Id" to endpoint.appId,
+          "User-Agent" to "ComRaid-Android/$sdkVersion",
+          "X-ComRaid-SDK" to "android/$sdkVersion"
         ),
+        body = batch.body
       )
-      val code = response.statusCode
-      DiagnosticsLog.debug("diagnostics: upload status=$code")
-      when {
-        code in 200..299 -> Outcome.Sent
-        code == 400 || code == 413 -> Outcome.Drop
-        code == 429 -> {
-          val ra = response.headers.entries.firstOrNull { it.key.equals("Retry-After", true) }?.value?.trim()
-          val at = ra?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) && it.length < 9 }
-            ?.let { clock() + min(it.toLong() * 1000L, MAX_RETRY_AFTER_MS) }
-          Outcome.Retry(at)
-        }
-        code >= 500 || code == 408 -> Outcome.Retry(null)
-        code in 400..499 -> Outcome.Drop
-        else -> Outcome.Retry(null)
+    )
+    val code = response.statusCode
+    DiagnosticsLog.debug("diagnostics: upload status=$code")
+    when {
+      code in 200..299 -> Outcome.Sent
+
+      code == 400 || code == 413 -> Outcome.Drop
+
+      code == 429 -> {
+        val ra = response.headers.entries.firstOrNull { it.key.equals("Retry-After", true) }?.value?.trim()
+        val at = ra?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) && it.length < 9 }
+          ?.let { clock() + min(it.toLong() * 1000L, MAX_RETRY_AFTER_MS) }
+        Outcome.Retry(at)
       }
-    } catch (_: Exception) {
-      Outcome.Retry(null)
+
+      code >= 500 || code == 408 -> Outcome.Retry(null)
+
+      code in 400..499 -> Outcome.Drop
+
+      else -> Outcome.Retry(null)
     }
+  } catch (_: Exception) {
+    Outcome.Retry(null)
   }
 
   /** Moves the aggregate into persisted, size-bounded batches. */
@@ -203,9 +212,8 @@ internal class DiagnosticsUploader(
 
     @Volatile private var inFlight = false
 
-    fun rfc3339(ms: Long): String =
-      SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
-        .format(Date(ms))
+    fun rfc3339(ms: Long): String = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+      .format(Date(ms))
 
     /** Default endpoint from persisted config; null when the SDK was never configured. */
     fun endpointFromConfig(context: Context): DiagnosticsEndpoint? {

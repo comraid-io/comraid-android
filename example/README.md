@@ -38,15 +38,18 @@ adb logcat -s ComRaidExample
 
 ## Try it
 
-1. **Request permission** (also registers), or **Register** if permission is already granted.
-2. Enter an External user ID and tap **Login**, later **Logout**.
-3. **Show test notification**, then tap it in the shade: the log shows `opened` and the deep link.
-   This needs notification permission but no Firebase.
-4. **Countdown timer** shows a 2 minute live countdown; **Remove countdown** cancels it.
-   **Pinned notification** shows an ongoing Local notification (Android 14+ can still swipe it
-   away); **Remove pinned** removes it. Neither needs Firebase.
-5. Open a deep link from the shell:
+The app is written with Jetpack Compose and Material 3. The SDK itself does not depend on Compose.
+A status card shows what works at the moment, and the event log stays at the bottom of every tab.
 
-   ```bash
-   adb shell am start -a android.intent.action.VIEW -d "comraidexample://orders/42" io.comraid.example.android
-   ```
+- **Local** (no server or Firebase needed): show a Local notification and tap it, pin one, run a timer
+  with a Countdown Notification (pause, resume, cancel), and schedule a reminder.
+- **Account** (needs Firebase and a reachable server): request permission, **Register**, **Login** /
+  **Logout**, save a user attribute, and opt in or out of push and In-app messages. Buttons stay greyed
+  out until the step before them has succeeded.
+- **Diagnostics**: consent, the reporting switch and the log level. SDK failures appear in the event log.
+
+Open a deep link from the shell:
+
+```bash
+adb shell am start -a android.intent.action.VIEW -d "comraidexample://orders/42"
+```

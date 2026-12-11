@@ -1,23 +1,18 @@
 package com.comraid.android.internal
 
-import com.comraid.android.InAppButton
-import com.comraid.android.InAppLayout
-import com.comraid.android.InAppMessage
-import org.json.JSONArray
-import org.json.JSONObject
-import java.util.Calendar
+import com.comraid.android.models.InAppButton
+import com.comraid.android.models.InAppLayout
+import com.comraid.android.models.InAppMessage
 import java.util.GregorianCalendar
 import java.util.TimeZone
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** A fetched In-app message with the Delivery credentials its ACKs need (absent for a Test send). */
-internal data class FetchedInAppMessage(
-  val message: InAppMessage,
-  val deliveryId: String?,
-  val attributionToken: String?,
-)
+internal data class FetchedInAppMessage(val message: InAppMessage, val deliveryId: String?, val attributionToken: String?)
 
 private val RFC3339 = Regex(
-  """^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:\d{2})$""",
+  """^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:\d{2})$"""
 )
 
 /**
@@ -68,8 +63,8 @@ private fun parseInAppMessage(obj: JSONObject): FetchedInAppMessage? {
         InAppButton(
           id = buttonId,
           label = button.optString("label"),
-          deepLink = button.optString("deep_link").trim().takeIf { it.isNotEmpty() },
-        ),
+          deepLink = button.optString("deep_link").trim().takeIf { it.isNotEmpty() }
+        )
       )
     }
   }
@@ -86,11 +81,11 @@ private fun parseInAppMessage(obj: JSONObject): FetchedInAppMessage? {
       buttons = buttons,
       startAtMillis = parseRfc3339(obj.optString("start_at")),
       endAtMillis = parseRfc3339(obj.optString("end_at")),
-      isTest = isTest,
+      isTest = isTest
     ),
     // A Test send has no Delivery; never ACK it even if credentials were somehow present.
     deliveryId = if (isTest) null else deliveryId,
-    attributionToken = if (isTest) null else token,
+    attributionToken = if (isTest) null else token
   )
 }
 
@@ -102,7 +97,7 @@ internal fun FetchedInAppMessage.toCacheJson(): JSONObject {
       JSONObject()
         .put("id", button.id)
         .put("label", button.label)
-        .apply { button.deepLink?.let { put("deep_link", it) } },
+        .apply { button.deepLink?.let { put("deep_link", it) } }
     )
   }
   return JSONObject()
@@ -131,9 +126,9 @@ internal fun parseCachedInAppMessages(array: JSONArray?): List<FetchedInAppMessa
         parsed.copy(
           message = parsed.message.copy(
             startAtMillis = if (obj.has("start_ms")) obj.optLong("start_ms") else null,
-            endAtMillis = if (obj.has("end_ms")) obj.optLong("end_ms") else null,
-          ),
-        ),
+            endAtMillis = if (obj.has("end_ms")) obj.optLong("end_ms") else null
+          )
+        )
       )
     }
   }

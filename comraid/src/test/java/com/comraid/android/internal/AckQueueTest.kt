@@ -1,14 +1,14 @@
 package com.comraid.android.internal
 
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 
 class AckQueueTest {
   private lateinit var storage: InMemoryAckQueueStore
@@ -26,7 +26,7 @@ class AckQueueTest {
       store = storage,
       transport = transport,
       clock = { 1_000_000L },
-      flushScheduler = scheduler,
+      flushScheduler = scheduler
     )
   }
 
@@ -36,8 +36,8 @@ class AckQueueTest {
       kind = AckKind.DELIVERED,
       data = mapOf(
         "cr_delivery_id" to "d1",
-        "cr_attribution_token" to "t1",
-      ),
+        "cr_attribution_token" to "t1"
+      )
     )
 
     assertTrue(enqueued)
@@ -60,11 +60,11 @@ class AckQueueTest {
         sent.countDown()
         HttpResponse(statusCode = 200, body = "{}")
       },
-      clock = { 1_000_000L },
+      clock = { 1_000_000L }
     )
     asyncQueue.enqueueFromPayload(
       kind = AckKind.OPENED,
-      data = mapOf("cr_delivery_id" to "d1", "cr_attribution_token" to "t1"),
+      data = mapOf("cr_delivery_id" to "d1", "cr_attribution_token" to "t1")
     )
 
     asyncQueue.flushAsync()
@@ -78,7 +78,7 @@ class AckQueueTest {
     transport.nextResponse = HttpResponse(statusCode = 200, body = """{"delivery_id":"d1","status":"delivered"}""")
     queue.enqueueFromPayload(
       kind = AckKind.DELIVERED,
-      data = mapOf("cr_delivery_id" to "d1", "cr_attribution_token" to "t1"),
+      data = mapOf("cr_delivery_id" to "d1", "cr_attribution_token" to "t1")
     )
 
     queue.flush()
@@ -96,7 +96,7 @@ class AckQueueTest {
     queue.enqueueFromPayload(
       kind = AckKind.OPENED,
       data = mapOf("cr_delivery_id" to "d2", "cr_attribution_token" to "t2"),
-      actionId = "accept",
+      actionId = "accept"
     )
 
     queue.flush()
@@ -112,7 +112,7 @@ class AckQueueTest {
     transport.nextResponse = HttpResponse(statusCode = 503, body = "nope")
     queue.enqueueFromPayload(
       kind = AckKind.OPENED,
-      data = mapOf("cr_delivery_id" to "d3", "cr_attribution_token" to "t3"),
+      data = mapOf("cr_delivery_id" to "d3", "cr_attribution_token" to "t3")
     )
 
     queue.flush()
@@ -131,16 +131,16 @@ class AckQueueTest {
       apiBaseUrl = "https://api.example.com",
       store = storage,
       transport = transport,
-      clock = { now },
+      clock = { now }
     )
     transport.nextResponse = HttpResponse(
       statusCode = 429,
       body = "rate",
-      headers = mapOf("Retry-After" to "30"),
+      headers = mapOf("Retry-After" to "30")
     )
     queue.enqueueFromPayload(
       kind = AckKind.DELIVERED,
-      data = mapOf("cr_delivery_id" to "d4", "cr_attribution_token" to "t4"),
+      data = mapOf("cr_delivery_id" to "d4", "cr_attribution_token" to "t4")
     )
 
     queue.flush()
@@ -165,7 +165,7 @@ class AckQueueTest {
     transport.nextResponse = HttpResponse(statusCode = 404, body = "missing")
     queue.enqueueFromPayload(
       kind = AckKind.DELIVERED,
-      data = mapOf("cr_delivery_id" to "d5", "cr_attribution_token" to "t5"),
+      data = mapOf("cr_delivery_id" to "d5", "cr_attribution_token" to "t5")
     )
 
     queue.flush()
@@ -177,7 +177,7 @@ class AckQueueTest {
   fun enqueueFromPayload_returns_false_without_attribution() {
     assertEquals(
       false,
-      queue.enqueueFromPayload(AckKind.DELIVERED, mapOf("foo" to "bar")),
+      queue.enqueueFromPayload(AckKind.DELIVERED, mapOf("foo" to "bar"))
     )
     assertEquals(null, storage.get(queue.storageKey()))
   }
@@ -189,8 +189,8 @@ class AckQueueTest {
       AckKind.DELIVERED,
       mapOf(
         "cr_title" to "Test",
-        "cr_body" to "Hello",
-      ),
+        "cr_body" to "Hello"
+      )
     )
     assertEquals(false, enqueued)
     assertEquals(null, storage.get(queue.storageKey()))
@@ -201,8 +201,8 @@ class AckQueueTest {
       false,
       queue.enqueueFromPayload(
         AckKind.OPENED,
-        mapOf("cr_delivery_id" to "d-only"), // token missing
-      ),
+        mapOf("cr_delivery_id" to "d-only") // token missing
+      )
     )
     queue.flush()
     assertEquals(0, transport.requests.size)
@@ -212,7 +212,7 @@ class AckQueueTest {
   fun enqueue_schedules_workmanager_flush() {
     queue.enqueueFromPayload(
       AckKind.DELIVERED,
-      mapOf("cr_delivery_id" to "d-sched", "cr_attribution_token" to "t"),
+      mapOf("cr_delivery_id" to "d-sched", "cr_attribution_token" to "t")
     )
     assertEquals(1, scheduler.scheduleCount.get())
   }
@@ -230,11 +230,11 @@ class AckQueueTest {
         HttpResponse(statusCode = 200, body = "{}")
       },
       clock = { 1_000_000L },
-      flushScheduler = scheduler,
+      flushScheduler = scheduler
     )
     blocking.enqueueFromPayload(
       AckKind.DELIVERED,
-      mapOf("cr_delivery_id" to "d-flush", "cr_attribution_token" to "t1"),
+      mapOf("cr_delivery_id" to "d-flush", "cr_attribution_token" to "t1")
     )
 
     val flushDone = CountDownLatch(1)
@@ -246,7 +246,7 @@ class AckQueueTest {
 
     blocking.enqueueFromPayload(
       AckKind.OPENED,
-      mapOf("cr_delivery_id" to "d-during", "cr_attribution_token" to "t2"),
+      mapOf("cr_delivery_id" to "d-during", "cr_attribution_token" to "t2")
     )
     allowSend.countDown()
     assertTrue(flushDone.await(5, TimeUnit.SECONDS))
@@ -272,11 +272,11 @@ class AckQueueTest {
         HttpResponse(statusCode = 200, body = "{}")
       },
       clock = { 1_000_000L },
-      flushScheduler = scheduler,
+      flushScheduler = scheduler
     )
     concurrent.enqueueFromPayload(
       AckKind.DELIVERED,
-      mapOf("cr_delivery_id" to "d-once", "cr_attribution_token" to "t"),
+      mapOf("cr_delivery_id" to "d-once", "cr_attribution_token" to "t")
     )
 
     val done = CountDownLatch(2)
@@ -334,11 +334,11 @@ class AckQueueTest {
         HttpResponse(statusCode = 200, body = "{}")
       },
       clock = { 1_000_000L },
-      flushScheduler = scheduler,
+      flushScheduler = scheduler
     )
     midFlight.enqueueFromPayload(
       AckKind.DELIVERED,
-      mapOf("cr_delivery_id" to "d-crash", "cr_attribution_token" to "t"),
+      mapOf("cr_delivery_id" to "d-crash", "cr_attribution_token" to "t")
     )
 
     val flushDone = CountDownLatch(1)
@@ -366,7 +366,7 @@ class AckQueueTest {
       apiBaseUrl = "https://api.example.com",
       store = snapshot,
       transport = transport,
-      clock = { 1_000_000L },
+      clock = { 1_000_000L }
     )
     restarted.flush()
     assertEquals(1, transport.requests.size)

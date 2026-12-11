@@ -1,14 +1,14 @@
 package com.comraid.android.internal
 
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import org.json.JSONException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.net.ConnectException
-import java.net.SocketTimeoutException
-import java.net.UnknownHostException
-import org.json.JSONException
 
 class HttpOutcomeTest {
   @Test
@@ -35,7 +35,7 @@ class HttpOutcomeTest {
       Case(429, "rate_limited", true),
       Case(500, "http_server", true),
       Case(503, "http_server", true),
-      Case(302, "unknown", true),
+      Case(302, "unknown", true)
     ).forEach { c ->
       val o = HttpOutcome.fromStatus(c.status)
       assertFalse(o.success)

@@ -1,6 +1,7 @@
 package com.comraid.android.internal
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
@@ -31,11 +32,7 @@ internal object RemoteNotificationDisplay {
    * Posts an SDK-drawn tray item. Downloading the image and re-syncing channels are network I/O,
    * so calls from the main thread (for example `presentNotification`) hop to a background thread.
    */
-  fun show(
-    context: Context,
-    configuration: ComRaidConfiguration,
-    data: Map<String, String>,
-  ) {
+  fun show(context: Context, configuration: ComRaidConfiguration, data: Map<String, String>) {
     if (Looper.myLooper() == Looper.getMainLooper()) {
       val appContext = context.applicationContext
       thread(name = "comraid-notification", isDaemon = true) {
@@ -52,11 +49,7 @@ internal object RemoteNotificationDisplay {
     }
   }
 
-  private fun showBlocking(
-    context: Context,
-    configuration: ComRaidConfiguration,
-    data: Map<String, String>,
-  ) {
+  private fun showBlocking(context: Context, configuration: ComRaidConfiguration, data: Map<String, String>) {
     val display = PushPayload.display(data)
     val title = display.title.ifBlank { return }
     // A Countdown Notification that arrives after its end is never shown.
@@ -74,7 +67,7 @@ internal object RemoteNotificationDisplay {
       context,
       notificationId,
       ComraidNotificationOpenActivity.contentIntent(context, data),
-      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
     val builder = NotificationCompat.Builder(context, channelId)
@@ -102,7 +95,7 @@ internal object RemoteNotificationDisplay {
           NotificationCompat.BigPictureStyle()
             .bigPicture(image)
             .bigLargeIcon(null as Bitmap?)
-            .setSummaryText(body),
+            .setSummaryText(body)
         )
     } else if (body.isNotBlank()) {
       builder.setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -124,7 +117,7 @@ internal object RemoteNotificationDisplay {
             putExtra(ComraidNotificationOpenActivity.EXTRA_REMOVE_TAG, postTag)
           }
         },
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
       )
       builder.addAction(actionIconResId(context, action.icon), action.text, actionIntent)
     }
@@ -156,6 +149,7 @@ internal object RemoteNotificationDisplay {
   }
 
   /** Host drawable named by `content.push.actions[].icon`, or 0 (text-only button) when absent. */
+  @SuppressLint("DiscouragedApi") // the sender names the host resource at run time
   private fun actionIconResId(context: Context, icon: String?): Int {
     val name = icon?.trim()?.takeIf { it.isNotEmpty() } ?: return 0
     return context.resources.getIdentifier(name, "drawable", context.packageName)

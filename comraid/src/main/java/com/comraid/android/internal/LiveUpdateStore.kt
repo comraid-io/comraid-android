@@ -1,6 +1,7 @@
 package com.comraid.android.internal
 
 import android.content.Context
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
 
 /**
@@ -50,6 +51,7 @@ internal class LiveUpdateStore(context: Context) {
     preferences.edit { remove(endedKey(activityId)) }
   }
 
+  @VisibleForTesting
   @Synchronized
   fun clearForTests() {
     preferences.edit { clear() }

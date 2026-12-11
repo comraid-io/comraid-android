@@ -1,10 +1,11 @@
 package com.comraid.android
 
+import com.comraid.android.models.ComRaidException
+import java.lang.reflect.Modifier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.lang.reflect.Modifier
 
 class ApiExtensibilityTest {
   @Test

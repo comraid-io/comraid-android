@@ -1,13 +1,13 @@
 package com.comraid.android.internal.diagnostics
 
-import com.comraid.android.ComRaidException
-import org.json.JSONException
+import com.comraid.android.models.ComRaidException
 import java.io.IOException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import javax.net.ssl.SSLException
+import org.json.JSONException
 
 /** Maps a Throwable to an error class by TYPE only. The message is never read. */
 internal object ErrorClassifier {

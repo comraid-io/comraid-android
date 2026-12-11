@@ -20,6 +20,11 @@ jobs:
           java-version: '21'
       - name: Unit tests
         run: ./gradlew :comraid:testDebugUnitTest :comraid:apiCheck --no-configuration-cache
+      - name: Format and lint
+        run: ./gradlew spotlessCheck :comraid:lintDebug --no-configuration-cache
+      # Catches what the library build cannot: version clashes that only appear when an app uses the SDK.
+      - name: Build the example app
+        run: ./gradlew :example:assembleDebug --no-configuration-cache
 
   dry-run:
     name: Publish dry-run

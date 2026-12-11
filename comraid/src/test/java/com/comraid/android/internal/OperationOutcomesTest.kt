@@ -1,11 +1,12 @@
 package com.comraid.android.internal
 
-import com.comraid.android.InAppLayout
-import com.comraid.android.InAppMessage
-import com.comraid.android.ComRaidNotification
-import com.comraid.android.ComRaidScheduleRequest
 import com.comraid.android.internal.diagnostics.FakeReporter
 import com.comraid.android.internal.diagnostics.Operations
+import com.comraid.android.models.ComRaidNotification
+import com.comraid.android.models.ComRaidScheduleRequest
+import com.comraid.android.models.InAppLayout
+import com.comraid.android.models.InAppMessage
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -15,18 +16,19 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import java.io.IOException
 
+/** Seam: every component reports its FINAL outcome to the reporter exactly once. */
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE)
-/** Seam: every component reports its FINAL outcome to the reporter exactly once. */
 class OperationOutcomesTest {
   private val reporter = FakeReporter()
   private var now = 1_000_000L
   private val store = object : AckQueueStore {
     val map = mutableMapOf<String, String>()
     override fun get(key: String) = map[key]
-    override fun set(key: String, value: String) { map[key] = value }
+    override fun set(key: String, value: String) {
+      map[key] = value
+    }
   }
   private var response: () -> HttpResponse = { HttpResponse(200, "{}") }
   private var failure: Throwable? = null
@@ -42,7 +44,7 @@ class OperationOutcomesTest {
     clock = { now },
     maxSize = maxSize,
     maxAgeMs = maxAgeMs,
-    reporter = reporter,
+    reporter = reporter
   )
 
   private fun payload(id: String) = mapOf("cr_delivery_id" to id, "cr_attribution_token" to "tok-$id")
@@ -144,37 +146,36 @@ class OperationOutcomesTest {
     val state = TokenRefreshState(RuntimeEnvironment.getApplication())
     TokenRefreshRetry.attempt(
       state,
-      refresh = { throw com.comraid.android.ComRaidException.ApiError("x", 503, "http_server") },
+      refresh = { throw com.comraid.android.models.ComRaidException.ApiError("x", 503, "http_server") },
       scheduleRetry = { error("no work manager") },
-      reporter = reporter,
+      reporter = reporter
     )
     assertEquals(listOf("token_refresh:http_server/503"), reporter.summary(Operations.TOKEN_REFRESH))
   }
 
   // ---- in_app_fetch
 
-  private fun inApp(fetcher: () -> List<FetchedInAppMessage>, blob: JsonBlobStore = InMemoryJsonBlobStore()) =
-    InAppMessageManager(
-      fetcher = fetcher,
-      acks = object : InAppAckSink {
-        override fun delivered(deliveryId: String, token: String) = Unit
-        override fun opened(deliveryId: String, token: String, actionId: String?) = Unit
-        override fun dismissed(deliveryId: String, token: String) = Unit
-      },
-      store = blob,
-      clock = { now },
-      runInBackground = { it() },
-      runOnMain = { it() },
-      display = object : InAppDisplay {
-        override fun isAvailable() = false
-        override fun show(message: InAppMessage, handle: com.comraid.android.InAppMessageHandle) = false
-      },
-      reporter = reporter,
-    )
+  private fun inApp(fetcher: () -> List<FetchedInAppMessage>, blob: JsonBlobStore = InMemoryJsonBlobStore()) = InAppMessageManager(
+    fetcher = fetcher,
+    acks = object : InAppAckSink {
+      override fun delivered(deliveryId: String, token: String) = Unit
+      override fun opened(deliveryId: String, token: String, actionId: String?) = Unit
+      override fun dismissed(deliveryId: String, token: String) = Unit
+    },
+    store = blob,
+    clock = { now },
+    runInBackground = { it() },
+    runOnMain = { it() },
+    display = object : InAppDisplay {
+      override fun isAvailable() = false
+      override fun show(message: InAppMessage, handle: com.comraid.android.listeners.InAppMessageHandle) = false
+    },
+    reporter = reporter
+  )
 
   @Test fun in_app_fetch_success_and_failure_each_report_once() {
     var fail = false
-    val manager = inApp({ if (fail) throw com.comraid.android.ComRaidException.ApiError("x", 500, "http_server") else emptyList() })
+    val manager = inApp({ if (fail) throw com.comraid.android.models.ComRaidException.ApiError("x", 500, "http_server") else emptyList() })
     manager.onForeground()
     fail = true
     manager.onForeground()
@@ -202,7 +203,7 @@ class OperationOutcomesTest {
     assertEquals(listOf("storage_recovery:parse"), reporter.summary(Operations.STORAGE_RECOVERY))
     // A healthy store reports nothing.
     ScheduleStore(InMemoryJsonBlobStore(), reporter).put(
-      ComRaidScheduleRequest(ComRaidNotification(id = "a", title = "t", body = "b"), triggerAtMillis = 5),
+      ComRaidScheduleRequest(ComRaidNotification(id = "a", title = "t", body = "b"), triggerAtMillis = 5)
     )
     assertEquals(1, reporter.events.size)
   }

@@ -9,6 +9,10 @@ import com.comraid.android.internal.NotificationScheduler
 import com.comraid.android.internal.ScheduleStore
 import com.comraid.android.internal.TimerStore
 import com.comraid.android.internal.TokenProvider
+import com.comraid.android.models.ComRaidException
+import com.comraid.android.models.ComRaidNotification
+import com.comraid.android.models.ComRaidScheduleRequest
+import com.comraid.android.models.ComRaidScheduleResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -30,7 +34,7 @@ class ComRaidLocalNotificationTest {
     ComRaid.configureForTests(
       configuration = ComRaidConfiguration(
         appId = "cr_app_test",
-        smallIconResourceId = 1,
+        smallIconResourceId = 1
       ),
       transport = UnusedTransport(),
       tokenProvider = FixedTokenProvider("token"),
@@ -38,7 +42,7 @@ class ComRaidLocalNotificationTest {
       scheduleStore = scheduleStore,
       timerStore = timerStore,
       scheduler = scheduler,
-      clock = { nowMillis },
+      clock = { nowMillis }
     )
   }
 
@@ -46,7 +50,7 @@ class ComRaidLocalNotificationTest {
   fun schedule_persists_and_arms_alarm() {
     val request = ComRaidScheduleRequest(
       notification = ComRaidNotification(id = "local-1", title = "Ping", body = "Soon"),
-      triggerAtMillis = nowMillis + 30_000L,
+      triggerAtMillis = nowMillis + 30_000L
     )
 
     val result = ComRaid.schedule(request)
@@ -62,8 +66,8 @@ class ComRaidLocalNotificationTest {
     ComRaid.schedule(
       ComRaidScheduleRequest(
         notification = ComRaidNotification(id = "local-1", title = "Ping", body = "Soon"),
-        triggerAtMillis = nowMillis + 30_000L,
-      ),
+        triggerAtMillis = nowMillis + 30_000L
+      )
     )
 
     ComRaid.cancel("local-1")
@@ -77,14 +81,14 @@ class ComRaidLocalNotificationTest {
     ComRaid.schedule(
       ComRaidScheduleRequest(
         notification = ComRaidNotification(id = "a", title = "A", body = "1"),
-        triggerAtMillis = nowMillis + 10_000L,
-      ),
+        triggerAtMillis = nowMillis + 10_000L
+      )
     )
     ComRaid.schedule(
       ComRaidScheduleRequest(
         notification = ComRaidNotification(id = "b", title = "B", body = "2"),
-        triggerAtMillis = nowMillis + 20_000L,
-      ),
+        triggerAtMillis = nowMillis + 20_000L
+      )
     )
 
     assertEquals(setOf("a", "b"), ComRaid.pendingSchedules().map { it.notification.id }.toSet())
@@ -96,8 +100,8 @@ class ComRaidLocalNotificationTest {
       ComRaid.schedule(
         ComRaidScheduleRequest(
           notification = ComRaidNotification(id = "past", title = "Too late", body = "Nope"),
-          triggerAtMillis = nowMillis,
-        ),
+          triggerAtMillis = nowMillis
+        )
       )
     }
     assertTrue(scheduler.scheduled.isEmpty())
@@ -109,8 +113,8 @@ class ComRaidLocalNotificationTest {
     ComRaid.schedule(
       ComRaidScheduleRequest(
         notification = ComRaidNotification(id = "local-1", title = "Ping", body = "Soon"),
-        triggerAtMillis = nowMillis + 60_000L,
-      ),
+        triggerAtMillis = nowMillis + 60_000L
+      )
     )
     scheduler.scheduled.clear()
     nowMillis += 5_000L
@@ -127,8 +131,8 @@ class ComRaidLocalNotificationTest {
     ComRaid.schedule(
       ComRaidScheduleRequest(
         notification = ComRaidNotification(id = "local-1", title = "Ping", body = "Soon"),
-        triggerAtMillis = nowMillis + 10_000L,
-      ),
+        triggerAtMillis = nowMillis + 10_000L
+      )
     )
     scheduler.scheduled.clear()
     nowMillis += 15_000L
@@ -146,8 +150,8 @@ class ComRaidLocalNotificationTest {
     ComRaid.schedule(
       ComRaidScheduleRequest(
         notification = ComRaidNotification(id = "local-1", title = "Ping", body = "Soon"),
-        triggerAtMillis = nowMillis + 10_000L,
-      ),
+        triggerAtMillis = nowMillis + 10_000L
+      )
     )
     nowMillis += 15_000L
 
@@ -165,8 +169,8 @@ class ComRaidLocalNotificationTest {
     ComRaid.schedule(
       ComRaidScheduleRequest(
         notification = ComRaidNotification(id = "local-1", title = "Ping", body = "Soon"),
-        triggerAtMillis = nowMillis + 10_000L,
-      ),
+        triggerAtMillis = nowMillis + 10_000L
+      )
     )
     ComRaid.markDelivered("local-1") // what a normally fired alarm does
     nowMillis += 15_000L
@@ -182,7 +186,7 @@ class ComRaidLocalNotificationTest {
     ComRaid.setDueNotifierForTests { notification, _, _, _ -> shown += notification.id }
     ComRaid.startTimer(
       notification = ComRaidNotification(id = "focus-1", title = "Focus", body = "Done"),
-      durationMillis = 60_000L,
+      durationMillis = 60_000L
     )
     nowMillis += 70_000L
 
@@ -196,7 +200,7 @@ class ComRaidLocalNotificationTest {
   fun restore_rearms_running_timer_when_schedule_row_missing() {
     ComRaid.startTimer(
       notification = ComRaidNotification(id = "focus-1", title = "Focus", body = "Done"),
-      durationMillis = 60_000L,
+      durationMillis = 60_000L
     )
     scheduleStore.remove("focus-1")
     scheduler.scheduled.clear()
@@ -214,16 +218,13 @@ class ComRaidLocalNotificationTest {
     val scheduled = mutableListOf<ComRaidScheduleRequest>()
     val cancelled = mutableListOf<String>()
 
-    override fun schedule(
-      request: ComRaidScheduleRequest,
-      configuration: ComRaidConfiguration,
-    ): ComRaidScheduleResult {
+    override fun schedule(request: ComRaidScheduleRequest, configuration: ComRaidConfiguration): ComRaidScheduleResult {
       scheduled += request
       return ComRaidScheduleResult(
         id = request.notification.id,
         requestedPrecision = request.precision,
         appliedPrecision = request.precision,
-        triggerAtMillis = request.triggerAtMillis,
+        triggerAtMillis = request.triggerAtMillis
       )
     }
 
@@ -233,8 +234,7 @@ class ComRaidLocalNotificationTest {
   }
 
   private class UnusedTransport : HttpTransport {
-    override fun execute(request: HttpRequest): HttpResponse =
-      error("HTTP should not be called from local notification tests")
+    override fun execute(request: HttpRequest): HttpResponse = error("HTTP should not be called from local notification tests")
   }
 
   private class FixedTokenProvider(private val token: String) : TokenProvider {

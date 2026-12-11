@@ -1,7 +1,7 @@
 package com.comraid.android.internal
 
-import com.comraid.android.ComRaidException
-import com.comraid.android.InAppLayout
+import com.comraid.android.models.ComRaidException
+import com.comraid.android.models.InAppLayout
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -92,7 +92,7 @@ class MobileApiClientInAppTest {
   fun listInAppMessages_throws_the_server_message_on_failure() {
     val api = MobileApiClient(
       "cr_app_test",
-      Recorder(HttpResponse(401, """{"error":{"code":"unauthorized","message":"Invalid subscription credential"}}""")),
+      Recorder(HttpResponse(401, """{"error":{"code":"unauthorized","message":"Invalid subscription credential"}}"""))
     )
     try {
       api.listInAppMessages("sub-1", "bad")

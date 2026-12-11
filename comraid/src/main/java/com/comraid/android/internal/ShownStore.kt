@@ -1,10 +1,11 @@
 package com.comraid.android.internal
 
 import android.content.Context
-import com.comraid.android.ComRaidNotification
 import com.comraid.android.internal.diagnostics.CorruptionReporter
 import com.comraid.android.internal.diagnostics.Diag
 import com.comraid.android.internal.diagnostics.DiagnosticsReporter
+import com.comraid.android.models.ComRaidNotification
+import com.comraid.android.models.CountdownStyle
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -14,12 +15,12 @@ internal data class ShownNotification(
   /** Set for a timer's running countdown. */
   val countdownEndsAt: Long?,
   val expiresAt: Long,
+  val countdownStyle: CountdownStyle = CountdownStyle.TOP,
+  /** A right-side countdown that has reached zero and is waiting to be dismissed. */
+  val finished: Boolean = false
 )
 
-internal class ShownStore(
-  private val blob: JsonBlobStore,
-  reporter: DiagnosticsReporter = DiagnosticsReporter.NONE,
-) {
+internal class ShownStore(private val blob: JsonBlobStore, reporter: DiagnosticsReporter = DiagnosticsReporter.NONE) {
   private val corruption = CorruptionReporter(reporter)
 
   constructor(context: Context) : this(PrefsJsonBlobStore(context, "comraid.shown", "shown"), Diag.forContext(context))
@@ -63,6 +64,8 @@ internal class ShownStore(
     put("pinnedDurationMillis", notification.pinnedDurationMillis)
     put("countdownEndsAt", shown.countdownEndsAt ?: JSONObject.NULL)
     put("expiresAt", shown.expiresAt)
+    put("countdownStyle", shown.countdownStyle.name)
+    put("finished", shown.finished)
   }
 
   private fun decode(value: JSONObject): ShownNotification {
@@ -75,10 +78,12 @@ internal class ShownStore(
         channelId = value.optString("channelId").takeIf { it.isNotBlank() && it != "null" },
         data = buildMap { dataObject.keys().forEach { put(it, dataObject.getString(it)) } },
         pinned = value.getBoolean("pinned"),
-        pinnedDurationMillis = value.getLong("pinnedDurationMillis"),
+        pinnedDurationMillis = value.getLong("pinnedDurationMillis")
       ),
       countdownEndsAt = if (value.isNull("countdownEndsAt")) null else value.getLong("countdownEndsAt"),
       expiresAt = value.getLong("expiresAt"),
+      countdownStyle = CountdownStyle.valueOf(value.optString("countdownStyle", CountdownStyle.TOP.name)),
+      finished = value.optBoolean("finished", false)
     )
   }
 

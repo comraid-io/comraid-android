@@ -1,11 +1,13 @@
+@file:Suppress("ktlint:standard:no-wildcard-imports")
+
 package com.comraid.android.internal.diagnostics
 
 import com.comraid.android.ComRaidConsent
 import com.comraid.android.internal.HttpResponse
+import java.io.IOException
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
-import java.io.IOException
 
 class DiagnosticsUploaderTest {
   private fun seed(f: Fixture) {
@@ -18,7 +20,8 @@ class DiagnosticsUploaderTest {
     seed(f)
     assertEquals(FlushStatus.DONE, f.uploader.flush())
     val req = f.transport.requests.single()
-    assertEquals("POST", req.method); assertEquals("/mobile/diagnostics", req.path)
+    assertEquals("POST", req.method)
+    assertEquals("/mobile/diagnostics", req.path)
     assertEquals("cr_app_pub", req.headers["X-ComRaid-App-Id"])
     assertEquals("ComRaid-Android/0.1.0", req.headers["User-Agent"])
     assertEquals("android/0.1.0", req.headers["X-ComRaid-SDK"])
@@ -28,14 +31,22 @@ class DiagnosticsUploaderTest {
     assertEquals("android", b.getJSONObject("sdk").getString("platform"))
     assertTrue(b.getString("sent_at").matches(Regex("""\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ""")))
     val c = b.getJSONArray("counters").getJSONObject(0)
-    assertEquals(2, c.getInt("attempts")); assertEquals(1, c.getInt("successes")); assertEquals(1, c.getInt("failures"))
+    assertEquals(2, c.getInt("attempts"))
+    assertEquals(1, c.getInt("successes"))
+    assertEquals(1, c.getInt("failures"))
     assertTrue(c.getString("window_start").endsWith(":00:00Z"))
-    assertEquals(setOf("sdk_version", "android_version", "manufacturer", "model", "app_version"), c.getJSONObject("dims").keys().asSequence().toSet())
+    assertEquals(
+      setOf("sdk_version", "android_version", "manufacturer", "model", "app_version"),
+      c.getJSONObject("dims").keys().asSequence().toSet()
+    )
     val fl = b.getJSONArray("failures").getJSONObject(0)
-    assertEquals("http_server", fl.getString("error_class")); assertEquals(503, fl.getInt("http_status")); assertEquals(1, fl.getInt("count"))
+    assertEquals("http_server", fl.getString("error_class"))
+    assertEquals(503, fl.getInt("http_status"))
+    assertEquals(1, fl.getInt("count"))
     assertFalse(b.has("app_id"))
     assertFalse(f.kv.dump().contains("batch-0") && f.storage.hasPending())
-    assertTrue(f.state().isEmpty()); assertFalse(f.storage.hasPending())
+    assertTrue(f.state().isEmpty())
+    assertFalse(f.storage.hasPending())
   }
 
   @Test fun http_status_omitted_when_absent() {
@@ -84,7 +95,10 @@ class DiagnosticsUploaderTest {
     f.transport.response = { HttpResponse(202, "") }
     assertEquals(FlushStatus.DONE, f.uploader.flush())
     assertEquals(2, f.transport.requests.size)
-    assertEquals(JSONObject(f.transport.requests[0].body!!).getString("batch_id"), JSONObject(f.transport.requests[1].body!!).getString("batch_id"))
+    assertEquals(
+      JSONObject(f.transport.requests[0].body!!).getString("batch_id"),
+      JSONObject(f.transport.requests[1].body!!).getString("batch_id")
+    )
     assertFalse(f.storage.hasPending())
 
     val g = Fixture()
@@ -122,7 +136,10 @@ class DiagnosticsUploaderTest {
     val f = Fixture()
     f.settings.setCaps(1_000_000, 50)
     // many distinct windows -> counters; bounded store keeps MAX_STORED_COUNTERS
-    for (i in 0 until 300) { f.now += 3_600_000L; f.recorder.recordSuccess("register") }
+    for (i in 0 until 300) {
+      f.now += 3_600_000L
+      f.recorder.recordSuccess("register")
+    }
     for (i in 0 until 200) f.recorder.recordFailure("register", "http_server", 200 + i)
     f.uploader.flush()
     assertTrue(f.transport.requests.size >= 2)
@@ -173,7 +190,10 @@ class DiagnosticsUploaderTest {
 
   @Test fun worker_result_mapping() {
     assertEquals(androidx.work.ListenableWorker.Result.retry(), DiagnosticsFlushWorker.resultFor(FlushStatus.RETRY_LATER, 0))
-    assertEquals(androidx.work.ListenableWorker.Result.success(), DiagnosticsFlushWorker.resultFor(FlushStatus.RETRY_LATER, DiagnosticsFlushWorker.MAX_RUN_ATTEMPTS))
+    assertEquals(
+      androidx.work.ListenableWorker.Result.success(),
+      DiagnosticsFlushWorker.resultFor(FlushStatus.RETRY_LATER, DiagnosticsFlushWorker.MAX_RUN_ATTEMPTS)
+    )
     assertEquals(androidx.work.ListenableWorker.Result.success(), DiagnosticsFlushWorker.resultFor(FlushStatus.DONE, 0))
   }
 }

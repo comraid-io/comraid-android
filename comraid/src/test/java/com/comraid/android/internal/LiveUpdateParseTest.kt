@@ -17,7 +17,7 @@ class LiveUpdateParseTest {
     // The server also sends the data-only hints, so older SDKs ignore the message.
     "cr_title" to "On the way",
     "cr_body" to "7 min",
-    "cr_data_only" to "true",
+    "cr_data_only" to "true"
   )
 
   @Test
@@ -41,7 +41,7 @@ class LiveUpdateParseTest {
   @Test
   fun optionalFieldsMayBeAbsent() {
     val m = LiveUpdate.fromData(
-      mapOf("cr_activity_id" to "a", "cr_activity_type" to "t", "cr_activity_op" to "end"),
+      mapOf("cr_activity_id" to "a", "cr_activity_type" to "t", "cr_activity_op" to "end")
     )!!
     assertNull(m.title)
     assertNull(m.body)

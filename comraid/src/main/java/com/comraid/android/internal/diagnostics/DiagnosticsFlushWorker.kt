@@ -35,19 +35,17 @@ internal class WorkManagerDiagnosticsFlushScheduler(context: Context) : Diagnost
 
 /** Modelled on AckFlushWorker: network-constrained, bounded WorkManager backoff. */
 internal class DiagnosticsFlushWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
-  override fun doWork(): Result {
-    return try {
-      val app = applicationContext
-      val kv = PrefsDiagnosticsStore(app)
-      val uploader = DiagnosticsUploader(
-        settings = DiagnosticsSettings(kv),
-        storage = DiagnosticsStorage(kv),
-        endpointProvider = { DiagnosticsUploader.endpointFromConfig(app) },
-      )
-      resultFor(uploader.flush(), runAttemptCount)
-    } catch (_: Throwable) {
-      if (runAttemptCount < MAX_RUN_ATTEMPTS) Result.retry() else Result.success()
-    }
+  override fun doWork(): Result = try {
+    val app = applicationContext
+    val kv = PrefsDiagnosticsStore(app)
+    val uploader = DiagnosticsUploader(
+      settings = DiagnosticsSettings(kv),
+      storage = DiagnosticsStorage(kv),
+      endpointProvider = { DiagnosticsUploader.endpointFromConfig(app) }
+    )
+    resultFor(uploader.flush(), runAttemptCount)
+  } catch (_: Throwable) {
+    if (runAttemptCount < MAX_RUN_ATTEMPTS) Result.retry() else Result.success()
   }
 
   internal companion object {

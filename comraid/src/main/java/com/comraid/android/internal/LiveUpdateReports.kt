@@ -1,6 +1,7 @@
 package com.comraid.android.internal
 
 import android.content.Context
+import androidx.annotation.VisibleForTesting
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
@@ -16,6 +17,7 @@ import java.util.concurrent.TimeUnit
  */
 internal object LiveUpdateReports {
   /** Test seam: replaces WorkManager scheduling. */
+  @VisibleForTesting
   @Volatile var schedulerOverride: ((Context, String, String) -> Unit)? = null
 
   fun schedule(context: Context, activityId: String, reason: String) {
@@ -35,9 +37,9 @@ internal object LiveUpdateReports {
     val configuration = SdkConfigStore(appContext).load() ?: return LiveUpdateDismissal.Outcome.FINAL
     return LiveUpdateDismissal.report(
       activityId = activityId,
-      subscriptions = SharedPreferencesSubscriptionStore(appContext),
+      subscriptions = EncryptedSubscriptionStore.forContext(appContext),
       api = MobileApiClient(configuration.appId.trim(), UrlConnectionHttpTransport(configuration.apiBaseUrl)),
-      reason = reason,
+      reason = reason
     )
   }
 }

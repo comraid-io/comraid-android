@@ -8,7 +8,7 @@ internal data class Dims(
   val androidVersion: String,
   val manufacturer: String,
   val model: String,
-  val appVersion: String,
+  val appVersion: String
 ) {
   fun key(): String = "$sdkVersion|$androidVersion|$manufacturer|$model|$appVersion"
 
@@ -27,8 +27,8 @@ internal data class Dims(
         androidVersion = o?.optString("android_version").orEmpty(),
         manufacturer = o?.optString("manufacturer").orEmpty(),
         model = o?.optString("model").orEmpty(),
-        appVersion = o?.optString("app_version").orEmpty(),
-      ),
+        appVersion = o?.optString("app_version").orEmpty()
+      )
     )
   }
 }
@@ -39,7 +39,7 @@ internal class CounterEntry(
   val dims: Dims,
   var attempts: Long = 0,
   var successes: Long = 0,
-  var failures: Long = 0,
+  var failures: Long = 0
 ) {
   fun key(): String = "$operation|$windowStart|${dims.key()}"
 }
@@ -51,7 +51,7 @@ internal class FailureEntry(
   val dims: Dims,
   var firstSeen: Long,
   var lastSeen: Long,
-  var count: Long,
+  var count: Long
 ) {
   fun key(): String = "$operation|$errorClass|${httpStatus ?: ""}|${dims.key()}"
 }
@@ -80,7 +80,7 @@ internal class DiagnosticsState {
     counters.values.forEach {
       c.put(
         JSONObject().put("op", it.operation).put("w", it.windowStart).put("a", it.attempts)
-          .put("s", it.successes).put("f", it.failures).put("d", it.dims.toJson()),
+          .put("s", it.successes).put("f", it.failures).put("d", it.dims.toJson())
       )
     }
     val f = JSONArray()
@@ -106,8 +106,12 @@ internal class DiagnosticsState {
           val o = c.optJSONObject(i) ?: continue
           val op = Scrubber.operation(o.optString("op")) ?: continue
           val e = CounterEntry(
-            op, o.optLong("w"), Dims.fromJson(o.optJSONObject("d")),
-            Scrubber.count(o.optLong("a")), Scrubber.count(o.optLong("s")), Scrubber.count(o.optLong("f")),
+            op,
+            o.optLong("w"),
+            Dims.fromJson(o.optJSONObject("d")),
+            Scrubber.count(o.optLong("a")),
+            Scrubber.count(o.optLong("s")),
+            Scrubber.count(o.optLong("f"))
           )
           state.counters[e.key()] = e
         }
@@ -116,10 +120,13 @@ internal class DiagnosticsState {
           val o = f.optJSONObject(i) ?: continue
           val op = Scrubber.operation(o.optString("op")) ?: continue
           val e = FailureEntry(
-            op, Scrubber.errorClass(o.optString("ec")),
+            op,
+            Scrubber.errorClass(o.optString("ec")),
             if (o.has("st")) Scrubber.httpStatus(o.optInt("st")) else null,
             Dims.fromJson(o.optJSONObject("d")),
-            o.optLong("fs"), o.optLong("ls"), Scrubber.count(o.optLong("n")),
+            o.optLong("fs"),
+            o.optLong("ls"),
+            Scrubber.count(o.optLong("n"))
           )
           state.failures[e.key()] = e
         }
@@ -135,10 +142,4 @@ internal class DiagnosticsState {
   }
 }
 
-internal class PendingBatch(
-  val batchId: String,
-  val body: String,
-  val createdAt: Long,
-  val attempts: Int = 0,
-  val nextAttemptAt: Long = 0,
-)
+internal class PendingBatch(val batchId: String, val body: String, val createdAt: Long, val attempts: Int = 0, val nextAttemptAt: Long = 0)

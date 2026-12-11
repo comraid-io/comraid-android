@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:max-line-length")
+
 package com.comraid.android
 
 import android.os.Handler
@@ -7,6 +9,10 @@ import com.comraid.android.internal.HttpResponse
 import com.comraid.android.internal.HttpTransport
 import com.comraid.android.internal.InMemorySubscriptionStore
 import com.comraid.android.internal.TokenProvider
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -17,10 +23,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Seam: public [ComRaid.register] callback API.
@@ -48,20 +50,20 @@ class ComRaidRegisterOffMainThreadTest {
       tokenStarted.countDown()
       assertTrue(
         "token fetch must not run on the main looper",
-        Looper.myLooper() != Looper.getMainLooper(),
+        Looper.myLooper() != Looper.getMainLooper()
       )
       assertTrue(releaseToken.await(5, TimeUnit.SECONDS))
       "fcm-token-async"
     }
     transport.nextResponse = HttpResponse(
       statusCode = 201,
-      body = """{"subscription_id":"sub-async","subscription_credential":"cred-async","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}""",
+      body = """{"subscription_id":"sub-async","subscription_credential":"cred-async","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}"""
     )
     ComRaid.configureForTests(
       configuration = ComRaidConfiguration(appId = "cr_app_test", smallIconResourceId = 1),
       transport = transport,
       tokenProvider = tokens,
-      subscriptionStore = store,
+      subscriptionStore = store
     )
 
     val callbackDone = CountDownLatch(1)
@@ -81,7 +83,7 @@ class ComRaidRegisterOffMainThreadTest {
     Shadows.shadowOf(Looper.getMainLooper()).idle()
     assertTrue(
       "register must return on the main thread without waiting for the FCM token",
-      registerReturnedBeforeToken.get(),
+      registerReturnedBeforeToken.get()
     )
     assertTrue(tokenStarted.await(5, TimeUnit.SECONDS))
 
@@ -105,7 +107,7 @@ class ComRaidRegisterOffMainThreadTest {
       configuration = ComRaidConfiguration(appId = "cr_app_test", smallIconResourceId = 1),
       transport = transport,
       tokenProvider = TokenProvider { "fcm" },
-      subscriptionStore = store,
+      subscriptionStore = store
     )
     val error = AtomicReference<Throwable>()
     Handler(Looper.getMainLooper()).post {
@@ -122,6 +124,7 @@ class ComRaidRegisterOffMainThreadTest {
 
   private class RecordingTransport : HttpTransport {
     val requests: MutableList<HttpRequest> = java.util.Collections.synchronizedList(mutableListOf())
+
     @Volatile var nextResponse: HttpResponse? = null
 
     override fun execute(request: HttpRequest): HttpResponse {

@@ -1,8 +1,8 @@
 package com.comraid.android
 
+import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /** The README must say what a Live update needs and does, not just list the two methods. */
 class LiveUpdateReadmeTest {
@@ -23,7 +23,7 @@ class LiveUpdateReadmeTest {
       "ComraidMessagingService",
       "super.onMessageReceived",
       "Swiping it away",
-      "8 hours",
+      "8 hours"
     )) {
       assertTrue("README must mention: $fact", readme.contains(fact))
     }

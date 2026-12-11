@@ -1,12 +1,14 @@
+@file:Suppress("ktlint:standard:no-wildcard-imports")
+
 package com.comraid.android.internal.diagnostics
 
 import com.comraid.android.ComRaidConsent
 import com.comraid.android.ComRaidLogLevel
+import java.io.IOException
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
-import java.io.IOException
 
 class ScrubberTest {
   private val secrets = listOf(
@@ -17,7 +19,7 @@ class ScrubberTest {
     "550e8400-e29b-41d4-a716-446655440000",
     "Bearer abc",
     "x".repeat(65),
-    "",
+    ""
   )
 
   @Test fun dims_reject_secret_shaped_values() {
@@ -34,7 +36,8 @@ class ScrubberTest {
     assertNull(Scrubber.operation("a"))
     assertNull(Scrubber.operation("a".repeat(33)))
     assertEquals("unknown", Scrubber.errorClass("user@example.com"))
-    assertNull(Scrubber.httpStatus(0)); assertEquals(503, Scrubber.httpStatus(503))
+    assertNull(Scrubber.httpStatus(0))
+    assertEquals(503, Scrubber.httpStatus(503))
   }
 
   @Test fun secrets_flow_check() {
@@ -42,7 +45,9 @@ class ScrubberTest {
     secrets.filter { it.length > 5 }.forEach { s ->
       f.recorder.recordFailure("register", s, 503)
       f.recorder.recordThrowable("register", IOException(s))
-      try { f.recorder.track("push_receive") { throw RuntimeException(s) } } catch (_: RuntimeException) {}
+      try {
+        f.recorder.track("push_receive") { throw RuntimeException(s) }
+      } catch (_: RuntimeException) {}
       f.recorder.recordSuccess("session")
     }
     f.uploader.flush()
@@ -60,8 +65,8 @@ class ScrubberTest {
       "counters",
       org.json.JSONArray().put(
         JSONObject().put("op", "register").put("w", 0).put("a", 1).put("s", 1).put("f", 0)
-          .put("d", JSONObject().put("model", "user@example.com").put("sdk_version", "0.1.0")),
-      ),
+          .put("d", JSONObject().put("model", "user@example.com").put("sdk_version", "0.1.0"))
+      )
     ).toString()
     val c = DiagnosticsState.fromJson(raw).counters.values.single()
     assertEquals("unknown", c.dims.model)
@@ -74,10 +79,14 @@ class ScrubberTest {
     assertFalse(ComRaidLogLevel.ERROR.isAtLeast(ComRaidLogLevel.WARN))
   }
 
-  @After fun reset() { DiagnosticsLog.level = ComRaidLogLevel.WARN; DiagnosticsListeners.clear() }
+  @After fun reset() {
+    DiagnosticsLog.level = ComRaidLogLevel.WARN
+    DiagnosticsListeners.clear()
+  }
 
   @Test fun logging_never_throws_without_android() {
     DiagnosticsLog.level = ComRaidLogLevel.DEBUG
-    DiagnosticsLog.debug("x"); DiagnosticsLog.warn("y")
+    DiagnosticsLog.debug("x")
+    DiagnosticsLog.warn("y")
   }
 }

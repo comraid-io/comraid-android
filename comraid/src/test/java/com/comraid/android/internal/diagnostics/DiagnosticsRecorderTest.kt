@@ -1,19 +1,27 @@
+@file:Suppress("ktlint:standard:no-wildcard-imports")
+
 package com.comraid.android.internal.diagnostics
 
 import com.comraid.android.ComRaidConsent
 import com.comraid.android.ComRaidFailureEvent
+import java.io.IOException
+import java.net.SocketTimeoutException
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
-import java.io.IOException
-import java.net.SocketTimeoutException
 
 class DiagnosticsRecorderTest {
   private val events = mutableListOf<ComRaidFailureEvent>()
 
-  @Before fun setUp() { DiagnosticsListeners.executor = DirectExecutor; DiagnosticsListeners.clear() }
-  @After fun tearDown() { DiagnosticsListeners.clear() }
+  @Before fun setUp() {
+    DiagnosticsListeners.executor = DirectExecutor
+    DiagnosticsListeners.clear()
+  }
+
+  @After fun tearDown() {
+    DiagnosticsListeners.clear()
+  }
 
   @Test fun counts_attempts_successes_failures_per_window() {
     val f = Fixture()
@@ -24,7 +32,9 @@ class DiagnosticsRecorderTest {
     val s = f.state()
     val c = s.counters.values.sortedBy { it.windowStart }
     assertEquals(2, c.size)
-    assertEquals(4L, c[0].attempts); assertEquals(3L, c[0].successes); assertEquals(1L, c[0].failures)
+    assertEquals(4L, c[0].attempts)
+    assertEquals(3L, c[0].successes)
+    assertEquals(1L, c[0].failures)
     assertEquals(0L, c[0].windowStart % 3_600_000L)
     assertEquals(1L, c[1].attempts)
   }
@@ -94,8 +104,11 @@ class DiagnosticsRecorderTest {
       override fun set(key: String, value: String) = throw IllegalStateException("boom")
       override fun remove(key: String) = throw IllegalStateException("boom")
     }
-    val r = DiagnosticsRecorder(DiagnosticsSettings(kv), DiagnosticsStorage(kv), { throw RuntimeException() }, "0.1.0", { 1L }, DirectExecutor)
-    r.recordSuccess("register"); r.recordFailure("register", "network"); r.recordThrowable("x_y", RuntimeException())
+    val r =
+      DiagnosticsRecorder(DiagnosticsSettings(kv), DiagnosticsStorage(kv), { throw RuntimeException() }, "0.1.0", { 1L }, DirectExecutor)
+    r.recordSuccess("register")
+    r.recordFailure("register", "network")
+    r.recordThrowable("x_y", RuntimeException())
     assertEquals(1, r.track("register") { 1 })
   }
 
@@ -106,7 +119,8 @@ class DiagnosticsRecorderTest {
     assertTrue(f.state().counters.isEmpty())
     f.recorder.recordFailure("register", "user@example.com", 99999)
     val e = f.state().failures.values.single()
-    assertEquals("unknown", e.errorClass); assertNull(e.httpStatus)
+    assertEquals("unknown", e.errorClass)
+    assertNull(e.httpStatus)
   }
 
   @Test fun listener_gets_every_failure_even_when_not_granted_and_swallows_exceptions() {
@@ -138,7 +152,8 @@ class DiagnosticsRecorderTest {
     DiagnosticsListeners.executor = java.util.concurrent.Executor { queued += it }
     DiagnosticsListeners.add { events += it }
     f.recorder.recordFailure("register", "network")
-    assertTrue(events.isEmpty()); assertEquals(1, queued.size)
+    assertTrue(events.isEmpty())
+    assertEquals(1, queued.size)
     queued.forEach { it.run() }
     assertEquals(1, events.size)
   }
@@ -153,10 +168,13 @@ class DiagnosticsRecorderTest {
     f.recorder.recordFailure("register", "network")
     f.uploader.flush() // leaves a pending batch
     f.recorder.recordFailure("session", "network")
-    assertTrue(f.storage.hasPending()); assertFalse(f.state().isEmpty())
+    assertTrue(f.storage.hasPending())
+    assertFalse(f.state().isEmpty())
     f.recorder.onConsentChanged(ComRaidConsent.NOT_GRANTED)
-    assertFalse(f.storage.hasPending()); assertTrue(f.state().isEmpty())
-    f.recorder.recordFailure("register", "network"); f.recorder.recordSuccess("register")
+    assertFalse(f.storage.hasPending())
+    assertTrue(f.state().isEmpty())
+    f.recorder.recordFailure("register", "network")
+    f.recorder.recordSuccess("register")
     assertTrue(f.state().isEmpty())
     assertEquals(ComRaidConsent.NOT_GRANTED, f.recorder.consent())
   }
@@ -198,7 +216,10 @@ class DiagnosticsRecorderTest {
   @Test fun consent_changed_between_seal_and_send_is_honoured() {
     val f = Fixture()
     f.recorder.recordFailure("register", "network")
-    f.transport.response = { f.settings.setConsent(ComRaidConsent.PENDING); com.comraid.android.internal.HttpResponse(503, "") }
+    f.transport.response = {
+      f.settings.setConsent(ComRaidConsent.PENDING)
+      com.comraid.android.internal.HttpResponse(503, "")
+    }
     f.uploader.flush()
     f.transport.requests.clear()
     f.uploader.flush()
@@ -247,10 +268,11 @@ class DiagnosticsRecorderTest {
 
   @Test fun counts_are_clamped() {
     val s = DiagnosticsState.fromJson(
-      """{"counters":[{"op":"register","w":0,"a":99999999999,"s":-5,"f":1,"d":{}}],"failures":[]}""",
+      """{"counters":[{"op":"register","w":0,"a":99999999999,"s":-5,"f":1,"d":{}}],"failures":[]}"""
     )
     val c = s.counters.values.single()
-    assertEquals(1_000_000L, c.attempts); assertEquals(0L, c.successes)
+    assertEquals(1_000_000L, c.attempts)
+    assertEquals(0L, c.successes)
   }
 
   // ---- cold process ----

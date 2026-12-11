@@ -1,9 +1,9 @@
 package com.comraid.android.internal
 
-import org.json.JSONException
-import org.json.JSONObject
 import java.io.IOException
 import java.net.SocketTimeoutException
+import org.json.JSONException
+import org.json.JSONObject
 
 /**
  * The single internal result of one HTTP exchange: did it work, is it worth retrying, and how to
@@ -21,7 +21,7 @@ internal data class HttpOutcome(
   val retryable: Boolean,
   val serverErrorCode: String?,
   val errorClass: String?,
-  val retryAfterMs: Long? = null,
+  val retryAfterMs: Long? = null
 ) {
   companion object {
     const val NETWORK = "network"
@@ -37,24 +37,24 @@ internal data class HttpOutcome(
     fun fromResponse(response: HttpResponse): HttpOutcome = fromStatus(
       statusCode = response.statusCode,
       body = response.body,
-      headers = response.headers,
+      headers = response.headers
     )
 
-    fun fromStatus(
-      statusCode: Int,
-      body: String? = null,
-      headers: Map<String, String> = emptyMap(),
-    ): HttpOutcome {
+    fun fromStatus(statusCode: Int, body: String? = null, headers: Map<String, String> = emptyMap()): HttpOutcome {
       if (statusCode in 200..299) {
         return HttpOutcome(true, statusCode, retryable = false, serverErrorCode = null, errorClass = null)
       }
-      val retryAfter = if (statusCode == 429 || statusCode >= 500) headers.entries
-        .firstOrNull { it.key.equals("Retry-After", ignoreCase = true) }
-        ?.value
-        ?.trim()
-        ?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }
-        ?.toLongOrNull()
-        ?.let { it * 1000L } else null
+      val retryAfter = if (statusCode == 429 || statusCode >= 500) {
+        headers.entries
+          .firstOrNull { it.key.equals("Retry-After", ignoreCase = true) }
+          ?.value
+          ?.trim()
+          ?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }
+          ?.toLongOrNull()
+          ?.let { it * 1000L }
+      } else {
+        null
+      }
       val errorClass = when {
         statusCode == 429 -> RATE_LIMITED
         statusCode == 401 || statusCode == 403 -> AUTH
@@ -70,7 +70,7 @@ internal data class HttpOutcome(
         retryable = retryable,
         serverErrorCode = parseErrorCode(body),
         errorClass = errorClass,
-        retryAfterMs = retryAfter,
+        retryAfterMs = retryAfter
       )
     }
 

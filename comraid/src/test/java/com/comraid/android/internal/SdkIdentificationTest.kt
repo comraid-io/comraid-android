@@ -1,12 +1,12 @@
 package com.comraid.android.internal
 
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], manifest = Config.NONE)
@@ -33,7 +33,7 @@ class SdkIdentificationTest {
       seen += request
       HttpResponse(
         200,
-        """{"subscription_id":"s1","categories":[],"messages":[]}""",
+        """{"subscription_id":"s1","categories":[],"messages":[]}"""
       )
     }
     val api = MobileApiClient("cr_app_x", transport)
@@ -65,17 +65,19 @@ class SdkIdentificationTest {
       store = object : AckQueueStore {
         private val map = mutableMapOf<String, String>()
         override fun get(key: String): String? = map[key]
-        override fun set(key: String, value: String) { map[key] = value }
+        override fun set(key: String, value: String) {
+          map[key] = value
+        }
       },
       transport = HttpTransport { request ->
         seen += request
         HttpResponse(204, "")
       },
-      clock = { 1_000L },
+      clock = { 1_000L }
     )
     queue.enqueueFromPayload(
       AckKind.DELIVERED,
-      mapOf("cr_delivery_id" to "d1", "cr_attribution_token" to "t1"),
+      mapOf("cr_delivery_id" to "d1", "cr_attribution_token" to "t1")
     )
     queue.flush()
     assertEquals(1, seen.size)

@@ -1,9 +1,9 @@
 package com.comraid.android
 
+import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * Publish-readiness contracts for the JitPack release.
@@ -19,14 +19,10 @@ class PublishReadinessTest {
   }
 
   @Test
-  fun buildUsesStableSecurityCryptoNotAlpha() {
+  fun buildHasNoDeprecatedOrAlphaDependencies() {
     val buildScript = locate("comraid/build.gradle.kts", "build.gradle.kts")
     val text = buildScript.readText()
-    assertTrue(
-      "must depend on stable androidx.security:security-crypto:1.0.0",
-      text.contains("androidx.security:security-crypto:1.0.0"),
-    )
-    assertFalse("must not pin security-crypto alpha", text.contains("security-crypto:1.1.0-alpha"))
+    assertFalse("security-crypto is deprecated and must not return", text.contains("security-crypto"))
     assertFalse("must not contain -alpha dependency pins", Regex("""implementation\("[^"]+-alpha[^"]*"\)""").containsMatchIn(text))
   }
 
@@ -42,7 +38,6 @@ class PublishReadinessTest {
     assertFalse("Maven Central publishing was removed", text.contains("publishToMavenCentral"))
   }
 
-  private fun locate(vararg candidates: String): File =
-    candidates.map(::File).firstOrNull { it.isFile }
-      ?: error("could not locate ${candidates.joinToString()} from ${System.getProperty("user.dir")}")
+  private fun locate(vararg candidates: String): File = candidates.map(::File).firstOrNull { it.isFile }
+    ?: error("could not locate ${candidates.joinToString()} from ${System.getProperty("user.dir")}")
 }

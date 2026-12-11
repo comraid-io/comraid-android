@@ -6,9 +6,7 @@ import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
 
-internal class UrlConnectionHttpTransport(
-  private val apiBaseUrl: String,
-) : HttpTransport {
+internal class UrlConnectionHttpTransport(private val apiBaseUrl: String) : HttpTransport {
   override fun execute(request: HttpRequest): HttpResponse {
     val base = apiBaseUrl.trimEnd('/')
     val url = URL(base + request.path)

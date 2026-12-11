@@ -8,8 +8,12 @@ import java.util.concurrent.Executor
 internal class MemKv : DiagnosticsKeyValueStore {
   val map = mutableMapOf<String, String>()
   override fun get(key: String) = map[key]
-  override fun set(key: String, value: String) { map[key] = value }
-  override fun remove(key: String) { map.remove(key) }
+  override fun set(key: String, value: String) {
+    map[key] = value
+  }
+  override fun remove(key: String) {
+    map.remove(key)
+  }
   fun dump(): String = map.values.joinToString("\n")
 }
 
@@ -31,18 +35,28 @@ internal class Fixture(
   val transport: FakeTransport = FakeTransport(),
   var now: Long = 1_700_000_000_000L,
   val dims: Dims = Dims("0.1.0", "14", "samsung", "SM-S918B", "2.4.1"),
-  var scheduled: MutableList<Long> = mutableListOf(),
+  var scheduled: MutableList<Long> = mutableListOf()
 ) {
   val settings = DiagnosticsSettings(kv)
   val storage = DiagnosticsStorage(kv)
   val recorder = DiagnosticsRecorder(
-    settings, storage, { dims }, "0.1.0", { now }, DirectExecutor,
-    { scheduled += it }, 15 * 60_000L,
+    settings,
+    storage,
+    { dims },
+    "0.1.0",
+    { now },
+    DirectExecutor,
+    { scheduled += it },
+    15 * 60_000L
   )
   var ids = 0
   val uploader = DiagnosticsUploader(
-    settings, storage, { DiagnosticsEndpoint("cr_app_pub", transport) }, "0.1.0", { now },
-    { "batch-${ids++}" },
+    settings,
+    storage,
+    { DiagnosticsEndpoint("cr_app_pub", transport) },
+    "0.1.0",
+    { now },
+    { "batch-${ids++}" }
   )
   fun state() = storage.read { it.toJson() }.let { DiagnosticsState.fromJson(it) }
 }

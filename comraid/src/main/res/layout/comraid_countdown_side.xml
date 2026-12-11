@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Right-side Countdown Notification (CountdownStyle.RIGHT_SIDE). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:gravity="center_vertical"
+  android:orientation="horizontal">
+
+  <LinearLayout
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:orientation="vertical">
+
+    <TextView
+      android:id="@+id/comraid_title"
+      style="@style/TextAppearance.Compat.Notification.Title"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1" />
+
+    <TextView
+      android:id="@+id/comraid_body"
+      style="@style/TextAppearance.Compat.Notification"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1" />
+  </LinearLayout>
+
+  <Chronometer
+    android:id="@+id/comraid_timer"
+    style="@style/TextAppearance.Compat.Notification.Title"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="12dp"
+    android:fontFeatureSettings="tnum"
+    android:textSize="24sp" />
+
+  <TextView
+    android:id="@+id/comraid_zero"
+    style="@style/TextAppearance.Compat.Notification.Title"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="12dp"
+    android:fontFeatureSettings="tnum"
+    android:text="@string/comraid_countdown_zero"
+    android:textSize="24sp"
+    android:visibility="gone" />
+</LinearLayout>

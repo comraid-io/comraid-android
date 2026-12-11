@@ -1,19 +1,12 @@
 package com.comraid.android.internal
 
-import com.comraid.android.ComRaidException
-import com.comraid.android.DeviceProperties
 import com.comraid.android.internal.diagnostics.ErrorClassifier
+import com.comraid.android.models.ComRaidException
+import com.comraid.android.models.DeviceProperties
 import org.json.JSONObject
 
-internal class MobileApiClient(
-  private val appId: String,
-  private val transport: HttpTransport,
-) {
-  fun register(
-    token: String,
-    properties: DeviceProperties?,
-    subscriptionCredential: String? = null,
-  ): RegisterResult {
+internal class MobileApiClient(private val appId: String, private val transport: HttpTransport) {
+  fun register(token: String, properties: DeviceProperties?, subscriptionCredential: String? = null): RegisterResult {
     val body = JSONObject()
       .put("platform", "android")
       .put("token", token)
@@ -32,16 +25,11 @@ internal class MobileApiClient(
     }
     return RegisterResult(
       subscriptionId = json.getString("subscription_id"),
-      credential = credential,
+      credential = credential
     )
   }
 
-  fun replaceToken(
-    subscriptionId: String,
-    credential: String,
-    token: String,
-    properties: DeviceProperties?,
-  ) {
+  fun replaceToken(subscriptionId: String, credential: String, token: String, properties: DeviceProperties?) {
     val body = JSONObject()
       .put("token", token)
       .put("platform", "android")
@@ -52,12 +40,7 @@ internal class MobileApiClient(
     requireSuccess(response, expected = setOf(200))
   }
 
-  fun login(
-    subscriptionId: String,
-    credential: String,
-    externalUserId: String,
-    jwt: String?,
-  ) {
+  fun login(subscriptionId: String, credential: String, externalUserId: String, jwt: String?) {
     val body = JSONObject()
       .put("external_user_id", externalUserId)
       .put("subscription_credential", credential)
@@ -105,24 +88,15 @@ internal class MobileApiClient(
    * (`POST /mobile/subscriptions/{id}/activities/{activity_id}/ended`). Returns the HTTP status so the
    * caller can tell a final refusal from something worth retrying; 204 means recorded.
    */
-  fun reportActivityEnded(
-    subscriptionId: String,
-    credential: String,
-    activityId: String,
-    reason: String,
-  ): Int {
+  fun reportActivityEnded(subscriptionId: String, credential: String, activityId: String, reason: String): Int {
     val body = JSONObject().put("subscription_credential", credential).put("reason", reason)
     return post(
       "/mobile/subscriptions/$subscriptionId/activities/${android.net.Uri.encode(activityId)}/ended",
-      body,
+      body
     ).statusCode
   }
 
-  fun session(
-    subscriptionId: String,
-    credential: String,
-    properties: DeviceProperties?,
-  ) {
+  fun session(subscriptionId: String, credential: String, properties: DeviceProperties?) {
     val body = JSONObject().put("subscription_credential", credential)
     putDeviceFields(body, properties)
     val response = post("/mobile/subscriptions/$subscriptionId/session", body)
@@ -135,8 +109,8 @@ internal class MobileApiClient(
         method = "GET",
         path = "/mobile/notification-categories?platform=android",
         headers = baseHeaders(),
-        body = null,
-      ),
+        body = null
+      )
     )
     if (response.statusCode == 304) return emptyList()
     requireSuccess(response, expected = setOf(200))
@@ -154,8 +128,8 @@ internal class MobileApiClient(
             androidSound = obj.optString("android_sound").trim().takeIf { it.isNotEmpty() },
             androidLights = obj.optBoolean("android_lights"),
             androidVibration = obj.opt("android_vibration"),
-            isDefault = obj.optBoolean("is_default"),
-          ),
+            isDefault = obj.optBoolean("is_default")
+          )
         )
       }
     }
@@ -172,8 +146,8 @@ internal class MobileApiClient(
         method = "GET",
         path = "/mobile/subscriptions/$subscriptionId/in-app-messages",
         headers = baseHeaders() + ("X-ComRaid-Subscription-Credential" to credential),
-        body = null,
-      ),
+        body = null
+      )
     )
     requireSuccess(response, expected = setOf(200))
     return parseInAppMessages(JSONObject(response.body).optJSONArray("messages"))
@@ -199,28 +173,25 @@ internal class MobileApiClient(
     }
   }
 
-  private fun baseHeaders(): Map<String, String> =
-    mapOf("X-ComRaid-App-Id" to appId) + SdkHeaders.identification()
+  private fun baseHeaders(): Map<String, String> = mapOf("X-ComRaid-App-Id" to appId) + SdkHeaders.identification()
 
-  private fun post(path: String, body: JSONObject): HttpResponse =
-    transport.execute(
-      HttpRequest(
-        method = "POST",
-        path = path,
-        headers = baseHeaders(),
-        body = body.toString(),
-      ),
+  private fun post(path: String, body: JSONObject): HttpResponse = transport.execute(
+    HttpRequest(
+      method = "POST",
+      path = path,
+      headers = baseHeaders(),
+      body = body.toString()
     )
+  )
 
-  private fun put(path: String, body: JSONObject): HttpResponse =
-    transport.execute(
-      HttpRequest(
-        method = "PUT",
-        path = path,
-        headers = baseHeaders(),
-        body = body.toString(),
-      ),
+  private fun put(path: String, body: JSONObject): HttpResponse = transport.execute(
+    HttpRequest(
+      method = "PUT",
+      path = path,
+      headers = baseHeaders(),
+      body = body.toString()
     )
+  )
 
   private fun requireSuccess(response: HttpResponse, expected: Set<Int>) {
     if (response.statusCode !in expected) {
@@ -232,15 +203,12 @@ internal class MobileApiClient(
       throw ComRaidException.ApiError(
         message,
         response.statusCode,
-        outcome.errorClass ?: ErrorClassifier.classifyHttp(response.statusCode),
+        outcome.errorClass ?: ErrorClassifier.classifyHttp(response.statusCode)
       )
     }
   }
 
-  internal data class RegisterResult(
-    val subscriptionId: String,
-    val credential: String?,
-  )
+  internal data class RegisterResult(val subscriptionId: String, val credential: String?)
 
   internal data class NotificationCategory(
     val slug: String,
@@ -250,6 +218,6 @@ internal class MobileApiClient(
     val androidSound: String? = null,
     val androidLights: Boolean,
     val androidVibration: Any?,
-    val isDefault: Boolean,
+    val isDefault: Boolean
   )
 }

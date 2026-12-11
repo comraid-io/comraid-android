@@ -17,7 +17,7 @@ class AckFlushWorkerTest {
     apiBaseUrl = "https://api.example.com",
     store = MapStore(),
     transport = HttpTransport { HttpResponse(status, "") },
-    clock = { 1_000_000L },
+    clock = { 1_000_000L }
   )
 
   private fun payload() = mapOf("cr_delivery_id" to "d1", "cr_attribution_token" to "t1")
@@ -45,7 +45,7 @@ class AckFlushWorkerTest {
     q.flush()
     assertEquals(
       Result.success(),
-      AckFlushWorker.resultAfterFlush(q, AckFlushWorker.MAX_RUN_ATTEMPTS),
+      AckFlushWorker.resultAfterFlush(q, AckFlushWorker.MAX_RUN_ATTEMPTS)
     )
   }
 }

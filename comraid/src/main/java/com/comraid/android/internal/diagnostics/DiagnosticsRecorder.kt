@@ -13,10 +13,7 @@ internal fun interface DimsProvider {
   fun dims(): Dims
 }
 
-internal class AndroidDimsProvider(
-  private val context: Context,
-  private val sdkVersion: String,
-) : DimsProvider {
+internal class AndroidDimsProvider(private val context: Context, private val sdkVersion: String) : DimsProvider {
   override fun dims(): Dims {
     val appVersion = try {
       context.packageManager.getPackageInfo(context.packageName, 0).versionName
@@ -42,7 +39,7 @@ internal class DiagnosticsRecorder(
   private val clock: () -> Long = { System.currentTimeMillis() },
   private val executor: Executor = SHARED_EXECUTOR,
   private val scheduler: DiagnosticsFlushScheduler? = null,
-  private val flushDelayMs: Long = DEFAULT_FLUSH_DELAY_MS,
+  private val flushDelayMs: Long = DEFAULT_FLUSH_DELAY_MS
 ) {
 
   fun recordSuccess(operation: String) {
@@ -132,8 +129,11 @@ internal class DiagnosticsRecorder(
       val ckey = "$op|$window|${dims.key()}"
       val counter = s.counters.getOrPut(ckey) { CounterEntry(op, window, dims) }
       counter.attempts = Scrubber.count(counter.attempts + 1)
-      if (success) counter.successes = Scrubber.count(counter.successes + 1)
-      else counter.failures = Scrubber.count(counter.failures + 1)
+      if (success) {
+        counter.successes = Scrubber.count(counter.successes + 1)
+      } else {
+        counter.failures = Scrubber.count(counter.failures + 1)
+      }
       evictCounters(s)
 
       if (!success) {
@@ -205,7 +205,7 @@ internal class DiagnosticsRecorder(
         settings = DiagnosticsSettings(kv),
         storage = DiagnosticsStorage(kv),
         dimsProvider = AndroidDimsProvider(app, SdkVersion.VALUE),
-        scheduler = WorkManagerDiagnosticsFlushScheduler(app),
+        scheduler = WorkManagerDiagnosticsFlushScheduler(app)
       )
     }
   }

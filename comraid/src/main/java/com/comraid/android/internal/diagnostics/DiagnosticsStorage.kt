@@ -1,6 +1,7 @@
 package com.comraid.android.internal.diagnostics
 
 import android.content.Context
+import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -16,8 +17,12 @@ internal class PrefsDiagnosticsStore(context: Context) : DiagnosticsKeyValueStor
   private val prefs by lazy { appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
 
   override fun get(key: String): String? = prefs.getString(key, null)
-  override fun set(key: String, value: String) { prefs.edit().putString(key, value).apply() }
-  override fun remove(key: String) { prefs.edit().remove(key).apply() }
+  override fun set(key: String, value: String) {
+    prefs.edit { putString(key, value) }
+  }
+  override fun remove(key: String) {
+    prefs.edit { remove(key) }
+  }
 
   private companion object {
     const val PREFS = "com.comraid.diagnostics"
@@ -82,7 +87,7 @@ internal class DiagnosticsStorage(private val kv: DiagnosticsKeyValueStore) {
     list.forEach {
       a.put(
         JSONObject().put("id", it.batchId).put("body", it.body).put("at", it.createdAt)
-          .put("tries", it.attempts).put("next", it.nextAttemptAt),
+          .put("tries", it.attempts).put("next", it.nextAttemptAt)
       )
     }
     kv.set(KEY_PENDING, a.toString())

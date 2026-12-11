@@ -25,7 +25,7 @@ class LiveUpdatePermissionTest {
     "cr_activity_id" to "order_8392",
     "cr_activity_type" to "delivery",
     "cr_activity_op" to "start",
-    "cr_activity_title" to "On the way",
+    "cr_activity_title" to "On the way"
   )
 
   @Before
@@ -34,7 +34,7 @@ class LiveUpdatePermissionTest {
     manager = context.getSystemService(NotificationManager::class.java)
     LiveUpdateStore(context).clearForTests()
     SdkConfigStore(context).save(
-      ComRaidConfiguration(appId = "cr_app_test", smallIconResourceId = android.R.drawable.sym_def_app_icon),
+      ComRaidConfiguration(appId = "cr_app_test", smallIconResourceId = android.R.drawable.sym_def_app_icon)
     )
   }
 
