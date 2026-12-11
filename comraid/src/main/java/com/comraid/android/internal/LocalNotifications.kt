@@ -11,7 +11,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.comraid.android.ComRaidConfiguration
-import com.comraid.android.ComRaidNotification
+import com.comraid.android.models.ComRaidNotification
+import com.comraid.android.models.CountdownStyle
 
 /**
  * Posts and removes Local notifications, tagged with their id. A running countdown has its own
@@ -21,14 +22,12 @@ internal object LocalNotifications {
   private const val DUE_ID = 0
   private const val COUNTDOWN_ID = 1
 
+  /** The system's time limit can fire a moment before the end time. */
+  private const val EARLY_TOLERANCE_MILLIS = 1_000L
+  private const val NO_LIMIT = Long.MAX_VALUE
+
   /** A scheduled notification or finished timer: replaces the timer's countdown if one is showing. */
-  fun showDue(
-    context: Context,
-    notification: ComRaidNotification,
-    channelId: String,
-    smallIcon: Int,
-    now: Long,
-  ) {
+  fun showDue(context: Context, notification: ComRaidNotification, channelId: String, smallIcon: Int, now: Long) {
     val shown = if (notification.pinned) {
       ShownNotification(notification, countdownEndsAt = null, expiresAt = now + notification.pinnedDurationMillis)
     } else {
@@ -46,19 +45,50 @@ internal object LocalNotifications {
     notification: ComRaidNotification,
     endsAt: Long,
     now: Long,
+    style: CountdownStyle
   ) {
     NotificationChannels.ensureDefault(context, configuration)
     remove(context, notification.id)
     post(
       context,
       notification,
-      ShownNotification(notification, countdownEndsAt = endsAt, expiresAt = endsAt),
+      ShownNotification(notification, countdownEndsAt = endsAt, expiresAt = endsAt, countdownStyle = style),
       notification.channelId ?: configuration.defaultChannelId,
       configuration.smallIconResourceId,
       now,
-      silent = true,
+      silent = true
     )
   }
+
+  /**
+   * Redraws a right-side countdown that has reached zero so that it rests at 00:00. Returns false
+   * when [id] is not such a countdown: not shown, another style, still running or already finished.
+   * Works in a process that has not configured the SDK.
+   */
+  fun finishCountdown(context: Context, id: String, now: Long): Boolean {
+    val shown = ShownStore(context).get(id) ?: return false
+    val endsAt = shown.countdownEndsAt ?: return false
+    if (shown.countdownStyle != CountdownStyle.RIGHT_SIDE || shown.finished || now < endsAt - EARLY_TOLERANCE_MILLIS) return false
+    val configuration = SdkConfigStore(context).load()
+    val channelId = shown.notification.channelId ?: configuration?.defaultChannelId ?: return false
+    val icon = configuration?.smallIconResourceId ?: return false
+    post(
+      context,
+      shown.notification,
+      shown.copy(finished = true, expiresAt = limitAfterZero(shown.notification, now)),
+      channelId,
+      icon,
+      now,
+      silent = true
+    )
+    TimerStore(context).markCompleted(id)
+    ScheduleStore(context).remove(id)
+    return true
+  }
+
+  /** A pinned notification cannot be swiped away before Android 14, so it must never be left without a limit. */
+  private fun limitAfterZero(notification: ComRaidNotification, now: Long): Long =
+    if (notification.pinned) now + notification.pinnedDurationMillis else NO_LIMIT
 
   /** Removes the notification only if it is a running timer's countdown. */
   fun removeCountdown(context: Context, id: String) {
@@ -74,6 +104,7 @@ internal object LocalNotifications {
   /** Re-posts countdowns and Pinned notifications after a reboot. Dismissed ones are not in the store. */
   fun restore(context: Context, configuration: ComRaidConfiguration, now: Long) {
     ShownStore(context).all().forEach { shown ->
+      if (finishCountdown(context, shown.notification.id, now)) return@forEach
       if (shown.expiresAt <= now) {
         remove(context, shown.notification.id)
       } else {
@@ -85,7 +116,7 @@ internal object LocalNotifications {
           shown.notification.channelId ?: configuration.defaultChannelId,
           configuration.smallIconResourceId,
           now,
-          silent = true,
+          silent = true
         )
       }
     }
@@ -107,7 +138,7 @@ internal object LocalNotifications {
     channelId: String,
     smallIcon: Int,
     now: Long,
-    silent: Boolean,
+    silent: Boolean
   ) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
       ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -124,8 +155,15 @@ internal object LocalNotifications {
       .setPriority(NotificationCompat.PRIORITY_DEFAULT)
       .setContentIntent(contentIntent(context, notification, tracked = shown != null))
     if (silent) builder.setSilent(true)
+    val sideEndsAt = shown?.takeIf { it.countdownStyle == CountdownStyle.RIGHT_SIDE }?.countdownEndsAt
+    // A finished countdown waits for the user, unless it is pinned and so still has a time limit.
+    val expiresAt = shown?.expiresAt?.takeUnless { it == NO_LIMIT }
     if (shown != null) {
-      NotificationOptions.apply(builder, notification.pinned, shown.countdownEndsAt, shown.expiresAt, now)
+      // The header chronometer belongs to the top style only.
+      NotificationOptions.apply(builder, notification.pinned, shown.countdownEndsAt.takeIf { sideEndsAt == null }, expiresAt, now)
+      if (sideEndsAt != null) {
+        SideCountdownLayout.apply(context, builder, notification, sideEndsAt, shown.finished, now)
+      }
       // A swipe must forget it, so that a reboot does not bring it back.
       builder.setDeleteIntent(
         PendingIntent.getBroadcast(
@@ -135,21 +173,17 @@ internal object LocalNotifications {
             .setAction(ComraidNotificationStateReceiver.ACTION_DISMISSED)
             .setData(uri("dismissed", id))
             .putExtra(ComraidScheduler.EXTRA_ID, id),
-          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        ),
+          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
       )
       ShownStore(context).put(shown)
     }
     val notificationId = if (shown?.countdownEndsAt != null) COUNTDOWN_ID else DUE_ID
     NotificationManagerCompat.from(context).notify(id, notificationId, builder.build())
-    NotificationOptions.armExpiry(context, id, notificationId, shown?.expiresAt)
+    NotificationOptions.armExpiry(context, id, notificationId, expiresAt)
   }
 
-  private fun contentIntent(
-    context: Context,
-    notification: ComRaidNotification,
-    tracked: Boolean,
-  ): PendingIntent? {
+  private fun contentIntent(context: Context, notification: ComRaidNotification, tracked: Boolean): PendingIntent? {
     val id = notification.id
     val extras = Intent()
     notification.data.forEach { (key, value) -> extras.putExtra("${ComraidScheduler.EXTRA_DATA_PREFIX}$key", value) }
@@ -166,10 +200,9 @@ internal object LocalNotifications {
       context,
       id.hashCode() and Int.MAX_VALUE,
       intent,
-      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
   }
 
-  private fun uri(authority: String, id: String) =
-    Uri.Builder().scheme(ComraidScheduler.SCHEME).authority(authority).appendPath(id).build()
+  private fun uri(authority: String, id: String) = Uri.Builder().scheme(ComraidScheduler.SCHEME).authority(authority).appendPath(id).build()
 }

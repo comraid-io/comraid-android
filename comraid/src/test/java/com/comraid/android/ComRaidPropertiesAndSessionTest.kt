@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:max-line-length")
+
 package com.comraid.android
 
 import com.comraid.android.internal.DeviceInfoProvider
@@ -6,6 +8,7 @@ import com.comraid.android.internal.HttpResponse
 import com.comraid.android.internal.HttpTransport
 import com.comraid.android.internal.InMemorySubscriptionStore
 import com.comraid.android.internal.TokenProvider
+import com.comraid.android.models.DeviceProperties
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -27,7 +30,7 @@ class ComRaidPropertiesAndSessionTest {
     locale = "en-US",
     timezone = "America/New_York",
     language = "en",
-    country = "US",
+    country = "US"
   )
 
   @Before
@@ -40,13 +43,13 @@ class ComRaidPropertiesAndSessionTest {
     ComRaid.configureForTests(
       configuration = ComRaidConfiguration(
         appId = "cr_app_test",
-        smallIconResourceId = 1,
+        smallIconResourceId = 1
       ),
       transport = transport,
       tokenProvider = tokens,
       subscriptionStore = store,
       deviceInfoProvider = DeviceInfoProvider { auto },
-      clock = { nowMs },
+      clock = { nowMs }
     )
   }
 
@@ -54,7 +57,7 @@ class ComRaidPropertiesAndSessionTest {
   fun register_sends_auto_collected_properties_without_app_call() {
     transport.nextResponse = HttpResponse(
       statusCode = 201,
-      body = """{"subscription_id":"sub-new","subscription_credential":"cred-new","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}""",
+      body = """{"subscription_id":"sub-new","subscription_credential":"cred-new","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}"""
     )
 
     ComRaid.registerBlocking()
@@ -78,12 +81,12 @@ class ComRaidPropertiesAndSessionTest {
       DeviceProperties(
         appVersion = "2.1.0",
         model = "Custom Model",
-        extras = mapOf("manufacturer" to "Google"),
-      ),
+        extras = mapOf("manufacturer" to "Google")
+      )
     )
     transport.nextResponse = HttpResponse(
       statusCode = 201,
-      body = """{"subscription_id":"sub-new","subscription_credential":"cred-new","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}""",
+      body = """{"subscription_id":"sub-new","subscription_credential":"cred-new","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}"""
     )
 
     ComRaid.registerBlocking()
@@ -103,7 +106,7 @@ class ComRaidPropertiesAndSessionTest {
     store.save(subscriptionId = "sub-1", credential = "cred-1")
     transport.nextResponse = HttpResponse(
       statusCode = 200,
-      body = """{"subscription_id":"sub-1","session_count":2,"last_seen_at":"2026-01-01T00:00:00Z"}""",
+      body = """{"subscription_id":"sub-1","session_count":2,"last_seen_at":"2026-01-01T00:00:00Z"}"""
     )
 
     ComRaid.handleAppBackgroundForTests()
@@ -136,7 +139,7 @@ class ComRaidPropertiesAndSessionTest {
   fun register_then_immediate_foreground_skips_session() {
     transport.nextResponse = HttpResponse(
       statusCode = 201,
-      body = """{"subscription_id":"sub-new","subscription_credential":"cred-new","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}""",
+      body = """{"subscription_id":"sub-new","subscription_credential":"cred-new","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}"""
     )
     ComRaid.registerBlocking()
     transport.requests.clear()
@@ -151,7 +154,7 @@ class ComRaidPropertiesAndSessionTest {
     store.save(subscriptionId = "sub-1", credential = "cred-1")
     transport.nextResponse = HttpResponse(
       statusCode = 200,
-      body = """{"subscription_id":"sub-1","session_count":3,"last_seen_at":"2026-01-01T00:00:00Z"}""",
+      body = """{"subscription_id":"sub-1","session_count":3,"last_seen_at":"2026-01-01T00:00:00Z"}"""
     )
 
     ComRaid.handleAppForegroundForTests()
@@ -164,7 +167,7 @@ class ComRaidPropertiesAndSessionTest {
     store.save(subscriptionId = "sub-1", credential = "cred-1")
     transport.nextResponse = HttpResponse(
       statusCode = 200,
-      body = """{"subscription_id":"sub-1","session_count":3,"last_seen_at":"2026-01-01T00:00:00Z"}""",
+      body = """{"subscription_id":"sub-1","session_count":3,"last_seen_at":"2026-01-01T00:00:00Z"}"""
     )
 
     ComRaid.handleAppForegroundForTests()
@@ -196,6 +199,7 @@ class ComRaidPropertiesAndSessionTest {
 
   private class RecordingTransport : HttpTransport {
     val requests: MutableList<HttpRequest> = java.util.Collections.synchronizedList(mutableListOf())
+
     @Volatile var nextResponse: HttpResponse? = null
 
     fun awaitRequests(count: Int, timeoutMs: Long = 5_000): List<HttpRequest> {

@@ -7,7 +7,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
@@ -21,9 +20,10 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import com.comraid.android.InAppLayout
-import com.comraid.android.InAppMessage
-import com.comraid.android.InAppMessageHandle
+import androidx.core.graphics.drawable.toDrawable
+import com.comraid.android.listeners.InAppMessageHandle
+import com.comraid.android.models.InAppLayout
+import com.comraid.android.models.InAppMessage
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
@@ -112,7 +112,7 @@ internal class InAppActivityTracker {
 /** The SDK's default layouts, drawn with framework Views in a Dialog on the resumed Activity. */
 internal class DefaultInAppDisplay(
   private val activityProvider: () -> Activity?,
-  private val imageLoader: InAppImageLoader = UrlInAppImageLoader,
+  private val imageLoader: InAppImageLoader = UrlInAppImageLoader
 ) : InAppDisplay {
   override fun isAvailable(): Boolean {
     val activity = activityProvider() ?: return false
@@ -130,12 +130,7 @@ internal object InAppRenderer {
   private const val MAX_BUTTONS = 2
 
   /** Draw [message] on [activity]. Returns false (and reports nothing) when it cannot be drawn. */
-  fun show(
-    activity: Activity,
-    message: InAppMessage,
-    handle: InAppMessageHandle,
-    imageLoader: InAppImageLoader,
-  ): Boolean {
+  fun show(activity: Activity, message: InAppMessage, handle: InAppMessageHandle, imageLoader: InAppImageLoader): Boolean {
     if (activity.isFinishing || activity.isDestroyed) return false
     val dialog = Dialog(activity)
     dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -165,12 +160,13 @@ internal object InAppRenderer {
   private fun configureWindow(activity: Activity, dialog: Dialog, layout: InAppLayout) {
     val window = dialog.window ?: return
     val screenWidth = activity.resources.displayMetrics.widthPixels
-    window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+    window.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
     when (layout) {
       InAppLayout.MODAL -> {
         window.setGravity(Gravity.CENTER)
         window.setLayout((screenWidth * 0.88f).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
       }
+
       InAppLayout.BANNER_TOP, InAppLayout.BANNER_BOTTOM -> {
         val gravity = if (layout == InAppLayout.BANNER_TOP) Gravity.TOP else Gravity.BOTTOM
         window.setGravity(gravity or Gravity.CENTER_HORIZONTAL)
@@ -179,8 +175,9 @@ internal object InAppRenderer {
         window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
       }
+
       InAppLayout.FULLSCREEN -> {
-        window.setBackgroundDrawable(ColorDrawable(Color.WHITE))
+        window.setBackgroundDrawable(Color.WHITE.toDrawable())
         window.setGravity(Gravity.CENTER)
         window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
       }
@@ -193,7 +190,7 @@ internal object InAppRenderer {
     handle: InAppMessageHandle,
     imageLoader: InAppImageLoader,
     dialog: Dialog,
-    markClosedByUser: () -> Unit,
+    markClosedByUser: () -> Unit
   ): View {
     val padding = dp(activity, 20)
     val root = LinearLayout(activity).apply {
@@ -219,7 +216,7 @@ internal object InAppRenderer {
           dialog.dismiss()
         }
       },
-      matchWrap(),
+      matchWrap()
     )
 
     message.imageUrl?.let { url ->
@@ -244,7 +241,7 @@ internal object InAppRenderer {
         setTextColor(Color.BLACK)
         setPadding(0, dp(activity, 8), 0, dp(activity, 4))
       },
-      matchWrap(),
+      matchWrap()
     )
     root.addView(
       TextView(activity).apply {
@@ -252,7 +249,7 @@ internal object InAppRenderer {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
         setTextColor(Color.DKGRAY)
       },
-      matchWrap(),
+      matchWrap()
     )
 
     val buttons = message.buttons.take(MAX_BUTTONS)
@@ -274,7 +271,7 @@ internal object InAppRenderer {
               dialog.dismiss()
             }
           },
-          LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
+          LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         )
       }
       root.addView(row, matchWrap())
@@ -282,13 +279,11 @@ internal object InAppRenderer {
     return root
   }
 
-  private fun matchWrap() =
-    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+  private fun matchWrap() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
 
-  private fun dp(context: Context, value: Int): Int =
-    TypedValue.applyDimension(
-      TypedValue.COMPLEX_UNIT_DIP,
-      value.toFloat(),
-      context.resources.displayMetrics,
-    ).toInt()
+  private fun dp(context: Context, value: Int): Int = TypedValue.applyDimension(
+    TypedValue.COMPLEX_UNIT_DIP,
+    value.toFloat(),
+    context.resources.displayMetrics
+  ).toInt()
 }

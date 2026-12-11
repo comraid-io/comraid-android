@@ -1,16 +1,22 @@
 package com.comraid.android.internal
 
 import android.content.Context
-import com.comraid.android.ComRaidNotification
-import com.comraid.android.ComRaidTimer
-import com.comraid.android.FallbackPolicy
-import com.comraid.android.SchedulePrecision
-import com.comraid.android.TimerState
+import com.comraid.android.internal.diagnostics.CorruptionReporter
+import com.comraid.android.internal.diagnostics.Diag
+import com.comraid.android.internal.diagnostics.DiagnosticsReporter
+import com.comraid.android.models.ComRaidNotification
+import com.comraid.android.models.ComRaidTimer
+import com.comraid.android.models.CountdownStyle
+import com.comraid.android.models.FallbackPolicy
+import com.comraid.android.models.SchedulePrecision
+import com.comraid.android.models.TimerState
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal class TimerStore(private val blob: JsonBlobStore) {
-  constructor(context: Context) : this(PrefsJsonBlobStore(context, PREFS_NAME, KEY))
+internal class TimerStore(private val blob: JsonBlobStore, reporter: DiagnosticsReporter = DiagnosticsReporter.NONE) {
+  private val corruption = CorruptionReporter(reporter)
+
+  constructor(context: Context) : this(PrefsJsonBlobStore(context, PREFS_NAME, KEY), Diag.forContext(context))
 
   @Synchronized
   fun put(timer: ComRaidTimer) {
@@ -30,7 +36,11 @@ internal class TimerStore(private val blob: JsonBlobStore) {
     return runCatching {
       val array = JSONArray(raw)
       (0 until array.length()).map { decode(array.getJSONObject(it)) }
-    }.getOrElse { emptyList() }
+    }.getOrElse {
+      // Unreadable stored data is discarded (the next write replaces it).
+      corruption.parseFallback(raw)
+      emptyList()
+    }
   }
 
   @Synchronized
@@ -44,8 +54,8 @@ internal class TimerStore(private val blob: JsonBlobStore) {
       current.copy(
         state = TimerState.COMPLETED,
         targetAtMillis = null,
-        remainingDurationMillis = 0L,
-      ),
+        remainingDurationMillis = 0L
+      )
     )
   }
 
@@ -69,6 +79,7 @@ internal class TimerStore(private val blob: JsonBlobStore) {
     put("precision", timer.precision.name)
     put("fallbackPolicy", timer.fallbackPolicy.name)
     put("showCountdown", timer.showCountdown)
+    put("countdownStyle", timer.countdownStyle.name)
   }
 
   private fun decode(value: JSONObject): ComRaidTimer {
@@ -88,8 +99,8 @@ internal class TimerStore(private val blob: JsonBlobStore) {
         pinned = value.optBoolean("pinned", false),
         pinnedDurationMillis = value.optLong(
           "pinnedDurationMillis",
-          ComRaidNotification.DEFAULT_PINNED_DURATION_MILLIS,
-        ),
+          ComRaidNotification.DEFAULT_PINNED_DURATION_MILLIS
+        )
       ),
       state = TimerState.valueOf(value.getString("state")),
       targetAtMillis = target,
@@ -97,6 +108,7 @@ internal class TimerStore(private val blob: JsonBlobStore) {
       precision = SchedulePrecision.valueOf(value.optString("precision", SchedulePrecision.INEXACT.name)),
       fallbackPolicy = FallbackPolicy.valueOf(value.optString("fallbackPolicy", FallbackPolicy.FAIL.name)),
       showCountdown = value.optBoolean("showCountdown", false),
+      countdownStyle = CountdownStyle.valueOf(value.optString("countdownStyle", CountdownStyle.TOP.name))
     )
   }
 
@@ -105,3 +117,7 @@ internal class TimerStore(private val blob: JsonBlobStore) {
     const val PREFS_NAME = "comraid.timers"
   }
 }
+
+/** True when the timer's countdown stays on screen at zero instead of being replaced. */
+internal val ComRaidTimer.restsAtZero: Boolean
+  get() = showCountdown && countdownStyle == CountdownStyle.RIGHT_SIDE

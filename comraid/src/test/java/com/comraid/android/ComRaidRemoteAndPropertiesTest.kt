@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:max-line-length")
+
 package com.comraid.android
 
 import com.comraid.android.internal.HttpRequest
@@ -5,6 +7,8 @@ import com.comraid.android.internal.HttpResponse
 import com.comraid.android.internal.HttpTransport
 import com.comraid.android.internal.InMemorySubscriptionStore
 import com.comraid.android.internal.TokenProvider
+import com.comraid.android.models.ComRaidException
+import com.comraid.android.models.DeviceProperties
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,11 +31,11 @@ class ComRaidRemoteAndPropertiesTest {
     ComRaid.configureForTests(
       configuration = ComRaidConfiguration(
         appId = "cr_app_test",
-        smallIconResourceId = 1,
+        smallIconResourceId = 1
       ),
       transport = transport,
       tokenProvider = tokens,
-      subscriptionStore = store,
+      subscriptionStore = store
     )
   }
 
@@ -42,12 +46,12 @@ class ComRaidRemoteAndPropertiesTest {
         appVersion = "2.1.0",
         model = "Pixel 8",
         osVersion = "14",
-        extras = mapOf("manufacturer" to "Google"),
-      ),
+        extras = mapOf("manufacturer" to "Google")
+      )
     )
     transport.nextResponse = HttpResponse(
       statusCode = 201,
-      body = """{"subscription_id":"sub-new","subscription_credential":"cred-new","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}""",
+      body = """{"subscription_id":"sub-new","subscription_credential":"cred-new","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}"""
     )
 
     ComRaid.registerBlocking()
@@ -66,9 +70,9 @@ class ComRaidRemoteAndPropertiesTest {
     transport.enqueue(
       HttpResponse(
         200,
-        """{"subscription_id":"sub-1","contact_id":"c-1","external_user_id":"user_123","anonymous":false,"verified":false}""",
+        """{"subscription_id":"sub-1","contact_id":"c-1","external_user_id":"user_123","anonymous":false,"verified":false}"""
       ),
-      HttpResponse(200, """{"contact_id":"c-1","external_user_id":"user_123","updated_attributes":["plan"]}"""),
+      HttpResponse(200, """{"contact_id":"c-1","external_user_id":"user_123","updated_attributes":["plan"]}""")
     )
 
     ComRaid.login("user_123")
@@ -85,9 +89,9 @@ class ComRaidRemoteAndPropertiesTest {
     transport.enqueue(
       HttpResponse(
         200,
-        """{"subscription_id":"sub-1","contact_id":"c-1","external_user_id":"user_123","anonymous":false,"verified":false}""",
+        """{"subscription_id":"sub-1","contact_id":"c-1","external_user_id":"user_123","anonymous":false,"verified":false}"""
       ),
-      HttpResponse(200, """{"contact_id":"c-1","external_user_id":"user_123","updated_attributes":["plan"]}"""),
+      HttpResponse(200, """{"contact_id":"c-1","external_user_id":"user_123","updated_attributes":["plan"]}""")
     )
 
     ComRaid.login("user_123")
@@ -110,9 +114,9 @@ class ComRaidRemoteAndPropertiesTest {
     transport.enqueue(
       HttpResponse(
         200,
-        """{"subscription_id":"sub-1","contact_id":"c-1","external_user_id":"user_123","anonymous":false,"verified":false}""",
+        """{"subscription_id":"sub-1","contact_id":"c-1","external_user_id":"user_123","anonymous":false,"verified":false}"""
       ),
-      HttpResponse(200, """{"contact_id":"c-1","external_user_id":"user_123","updated_attributes":[]}"""),
+      HttpResponse(200, """{"contact_id":"c-1","external_user_id":"user_123","updated_attributes":[]}""")
     )
 
     ComRaid.login("user_123")
@@ -144,7 +148,7 @@ class ComRaidRemoteAndPropertiesTest {
 
     val ok = ComRaid.acknowledgeDelivered(
       deliveryId = "d1",
-      attributionToken = "tok",
+      attributionToken = "tok"
     )
 
     assertTrue(ok)
@@ -161,8 +165,8 @@ class ComRaidRemoteAndPropertiesTest {
       ComRaid.acknowledgeOpened(
         deliveryId = "d1",
         attributionToken = "tok",
-        actionId = "accept",
-      ),
+        actionId = "accept"
+      )
     )
     val body = JSONObject(transport.awaitRequests(1).single().body!!)
     assertEquals("accept", body.getString("action_id"))
@@ -176,7 +180,7 @@ class ComRaidRemoteAndPropertiesTest {
     tokens.token = "fcm-token-2"
     transport.nextResponse = HttpResponse(
       statusCode = 200,
-      body = """{"subscription_id":"sub-1","anonymous":true,"platform":"android","provider":"fcm","verified":false,"token_version":2}""",
+      body = """{"subscription_id":"sub-1","anonymous":true,"platform":"android","provider":"fcm","verified":false,"token_version":2}"""
     )
 
     ComRaid.onPushTokenRefresh()
@@ -191,6 +195,7 @@ class ComRaidRemoteAndPropertiesTest {
 
   private class RecordingTransport : HttpTransport {
     val requests: MutableList<HttpRequest> = java.util.Collections.synchronizedList(mutableListOf())
+
     @Volatile var nextResponse: HttpResponse? = null
 
     /** ACK flushes run on the SDK's background thread; wait for them to land. */

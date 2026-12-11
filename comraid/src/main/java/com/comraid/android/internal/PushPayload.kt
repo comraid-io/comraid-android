@@ -1,19 +1,12 @@
 package com.comraid.android.internal
 
+import java.net.URI
 import org.json.JSONArray
 import org.json.JSONObject
-import java.net.URI
 
-internal data class DeliveryAttribution(
-  val deliveryId: String,
-  val attributionToken: String,
-)
+internal data class DeliveryAttribution(val deliveryId: String, val attributionToken: String)
 
-internal data class PushAction(
-  val id: String,
-  val text: String,
-  val icon: String? = null,
-)
+internal data class PushAction(val id: String, val text: String, val icon: String? = null)
 
 internal data class PushDisplay(
   val title: String,
@@ -27,7 +20,7 @@ internal data class PushDisplay(
   val threadId: String? = null,
   val highPriority: Boolean = true,
   val countdownEndsAt: Long? = null,
-  val pinnedUntil: Long? = null,
+  val pinnedUntil: Long? = null
 ) {
   /** `"high"` or `"normal"` for receive-event parity (ADR 0012). */
   val priority: String get() = if (highPriority) "high" else "normal"
@@ -61,7 +54,7 @@ internal object PushPayload {
     "cr_activity_title",
     "cr_activity_body",
     "cr_activity_progress",
-    "cr_activity_status_text",
+    "cr_activity_status_text"
   )
 
   fun attribution(data: Map<String, String>?): DeliveryAttribution? {
@@ -76,8 +69,7 @@ internal object PushPayload {
     return raw == "true" || raw == "1"
   }
 
-  fun messageId(data: Map<String, String>?): String? =
-    data?.get("cr_message_id")?.trim()?.takeIf { it.isNotEmpty() }
+  fun messageId(data: Map<String, String>?): String? = data?.get("cr_message_id")?.trim()?.takeIf { it.isNotEmpty() }
 
   /** Sender `data` keys only — ComRaid reserved `cr_*` keys removed. */
   fun senderData(data: Map<String, String>?): Map<String, String> {
@@ -89,8 +81,7 @@ internal object PushPayload {
   fun openIntentExtras(data: Map<String, String>): Map<String, String> = data.toMap()
 
   /** Restore payload map from launch-intent string extras (ignores non-string extras). */
-  fun fromIntentExtras(extras: Map<String, String?>): Map<String, String> =
-    extras.mapNotNull { (k, v) -> v?.let { k to it } }.toMap()
+  fun fromIntentExtras(extras: Map<String, String?>): Map<String, String> = extras.mapNotNull { (k, v) -> v?.let { k to it } }.toMap()
 
   fun display(data: Map<String, String>?): PushDisplay {
     if (data == null) return PushDisplay(title = "", body = "")
@@ -105,7 +96,7 @@ internal object PushPayload {
       threadId = data["cr_thread_id"]?.trim()?.takeIf { it.isNotEmpty() },
       highPriority = data["cr_priority"]?.trim()?.lowercase() != "normal",
       countdownEndsAt = epochMillis(data["cr_countdown_ends_at"]),
-      pinnedUntil = epochMillis(data["cr_pinned_until"]),
+      pinnedUntil = epochMillis(data["cr_pinned_until"])
     )
   }
 
@@ -135,9 +126,7 @@ internal object PushPayload {
   /**
    * URI for SDK-built tray content intent: prefer [deepLink], else attribution-only open.
    */
-  fun contentOpenUri(deliveryId: String, data: Map<String, String>?): String =
-    deepLink(data) ?: "comraid://open/$deliveryId"
-
+  fun contentOpenUri(deliveryId: String, data: Map<String, String>?): String = deepLink(data) ?: "comraid://open/$deliveryId"
 
   fun actions(data: Map<String, String>?): List<PushAction> {
     val raw = data?.get("cr_actions")?.takeIf { it.isNotBlank() } ?: return emptyList()
@@ -161,11 +150,7 @@ internal object PushPayload {
   fun stringMap(data: Map<String, String>?): Map<String, String> = data.orEmpty()
 
   /** Convert FCM RemoteMessage data (values are strings) plus optional notification title/body. */
-  fun fromFcmData(
-    data: Map<String, String>,
-    notificationTitle: String?,
-    notificationBody: String?,
-  ): Map<String, String> {
+  fun fromFcmData(data: Map<String, String>, notificationTitle: String?, notificationBody: String?): Map<String, String> {
     val out = data.toMutableMap()
     if (!out.containsKey("cr_title") && !notificationTitle.isNullOrBlank()) {
       out["cr_title"] = notificationTitle

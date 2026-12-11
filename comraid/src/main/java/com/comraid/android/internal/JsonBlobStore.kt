@@ -9,11 +9,7 @@ internal interface JsonBlobStore {
   fun write(value: String)
 }
 
-internal class PrefsJsonBlobStore(
-  context: Context,
-  prefsName: String,
-  private val key: String,
-) : JsonBlobStore {
+internal class PrefsJsonBlobStore(context: Context, prefsName: String, private val key: String) : JsonBlobStore {
   private val preferences = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
 
   override fun read(): String? = preferences.getString(key, null)

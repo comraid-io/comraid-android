@@ -3,10 +3,11 @@ package io.comraid.example.android
 import android.app.Application
 import com.comraid.android.ComRaid
 import com.comraid.android.ComRaidConfiguration
-import com.comraid.android.InAppButton
-import com.comraid.android.InAppMessage
-import com.comraid.android.InAppMessageListener
+import com.comraid.android.ComRaidDiagnostics
 import com.comraid.android.RemoteMessageEvent
+import com.comraid.android.listeners.InAppMessageListener
+import com.comraid.android.models.InAppButton
+import com.comraid.android.models.InAppMessage
 import com.google.firebase.FirebaseApp
 
 class ExampleApplication : Application() {
@@ -35,13 +36,17 @@ class ExampleApplication : Application() {
 
     // Listeners go first so a notification tap that started this process is not missed.
     addListeners()
+    ComRaidDiagnostics.addFailureListener { event ->
+      val line = "${event.operation}: ${event.errorClass}" + (event.httpStatus?.let { " (HTTP $it)" } ?: "")
+      EventLog.add("SDK failure: $line")
+    }
     ComRaid.configure(
       this,
       ComRaidConfiguration(
         appId = appId,
         apiBaseUrl = BuildConfig.COMRAID_API_BASE_URL,
-        smallIconResourceId = R.drawable.ic_notification,
-      ),
+        smallIconResourceId = R.drawable.ic_notification
+      )
     )
     comraidConfigured = true
     EventLog.add("configure: ${BuildConfig.COMRAID_API_BASE_URL}")
@@ -66,7 +71,7 @@ class ExampleApplication : Application() {
           EventLog.add("In-app message click: ${button.id}")
           button.deepLink?.let { route(it) }
         }
-      },
+      }
     )
   }
 
@@ -77,7 +82,7 @@ class ExampleApplication : Application() {
     if (deliveryId != null && !openedDeliveries.add(deliveryId)) return
     EventLog.add(
       "opened: title=${event.title} deliveryId=$deliveryId actionId=${event.actionId} " +
-        "deepLink=${event.deepLink}",
+        "deepLink=${event.deepLink}"
     )
     event.deepLink?.let { route(it) }
   }

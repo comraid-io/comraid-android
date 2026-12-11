@@ -31,16 +31,16 @@ class RemoteMessageReceiveColdProcessTest {
     val configuration = ComRaidConfiguration(
       appId = "cr_app_test",
       apiBaseUrl = "https://api.example.com",
-      smallIconResourceId = android.R.drawable.sym_def_app_icon,
+      smallIconResourceId = android.R.drawable.sym_def_app_icon
     )
     helpers = BackgroundAckHelpers(
       queue = AckQueue(
         apiBaseUrl = configuration.apiBaseUrl,
         store = InMemoryAckQueueStore(),
         transport = transport,
-        flushScheduler = NoopFlushScheduler(),
+        flushScheduler = NoopFlushScheduler()
       ),
-      configuration = configuration,
+      configuration = configuration
     )
   }
 
@@ -50,15 +50,15 @@ class RemoteMessageReceiveColdProcessTest {
       "cr_delivery_id" to "d-cold",
       "cr_attribution_token" to "tok-cold",
       "cr_title" to "Hello",
-      "cr_body" to "World",
+      "cr_body" to "World"
     )
     assertTrue(
       RemoteDisplayPolicy.shouldAutoDisplay(
         data = data,
         hasFcmNotificationBlock = false,
         appInForeground = false,
-        displayForegroundNotifications = true,
-      ),
+        displayForegroundNotifications = true
+      )
     )
 
     RemoteMessageReceive.handle(
@@ -66,13 +66,59 @@ class RemoteMessageReceiveColdProcessTest {
       helpers = helpers,
       data = data,
       hasFcmNotificationBlock = false,
-      appInForeground = false,
+      appInForeground = false
     )
 
     val request = transport.awaitRequests(1).single()
     assertEquals("/deliveries/d-cold/delivered", request.path)
     val body = JSONObject(request.body!!)
     assertEquals("tok-cold", body.getString("attribution_token"))
+  }
+
+  @Test
+  fun notification_is_shown_and_ack_queued_even_when_transport_blocks() {
+    val release = java.util.concurrent.CountDownLatch(1)
+    val storage = InMemoryAckQueueStore()
+    val configuration = helpers.configuration
+    val blockedHelpers = BackgroundAckHelpers(
+      queue = AckQueue(
+        apiBaseUrl = configuration.apiBaseUrl,
+        store = storage,
+        transport = HttpTransport {
+          release.await(30, java.util.concurrent.TimeUnit.SECONDS)
+          throw java.io.IOException("captive network")
+        },
+        flushScheduler = NoopFlushScheduler()
+      ),
+      configuration = configuration
+    )
+    val data = mapOf(
+      "cr_delivery_id" to "d-slow",
+      "cr_attribution_token" to "tok-slow",
+      "cr_title" to "Hello",
+      "cr_body" to "World"
+    )
+    val context = RuntimeEnvironment.getApplication()
+    val nm = context.getSystemService(android.content.Context.NOTIFICATION_SERVICE)
+      as android.app.NotificationManager
+
+    val started = System.currentTimeMillis()
+    try {
+      RemoteMessageReceive.handle(context, blockedHelpers, data, false, false)
+      assertTrue("handle must not wait on network", System.currentTimeMillis() - started < 5_000)
+      // show() hops to a background thread when called from the (Robolectric) main looper.
+      val deadline = System.currentTimeMillis() + 5_000
+      while (org.robolectric.Shadows.shadowOf(nm).allNotifications.isEmpty() &&
+        System.currentTimeMillis() < deadline
+      ) {
+        Thread.sleep(10)
+      }
+      assertEquals(1, org.robolectric.Shadows.shadowOf(nm).allNotifications.size)
+      val queued = org.json.JSONArray(storage.get(blockedHelpers.queue.storageKey())!!)
+      assertEquals("d-slow", queued.getJSONObject(0).getString("deliveryId"))
+    } finally {
+      release.countDown()
+    }
   }
 
   @Test
@@ -83,15 +129,15 @@ class RemoteMessageReceiveColdProcessTest {
       "cr_attribution_token" to "tok-silent",
       "cr_title" to "Hello",
       "cr_body" to "World",
-      "cr_data_only" to "true",
+      "cr_data_only" to "true"
     )
     assertFalse(
       RemoteDisplayPolicy.shouldAutoDisplay(
         data = data,
         hasFcmNotificationBlock = false,
         appInForeground = false,
-        displayForegroundNotifications = true,
-      ),
+        displayForegroundNotifications = true
+      )
     )
 
     RemoteMessageReceive.handle(
@@ -99,7 +145,7 @@ class RemoteMessageReceiveColdProcessTest {
       helpers = helpers,
       data = data,
       hasFcmNotificationBlock = false,
-      appInForeground = false,
+      appInForeground = false
     )
 
     val request = transport.awaitRequests(1).single()
@@ -113,7 +159,7 @@ class RemoteMessageReceiveColdProcessTest {
       appId = "cr_app_persisted",
       apiBaseUrl = "https://api.example.com",
       smallIconResourceId = android.R.drawable.sym_def_app_icon,
-      displayForegroundNotifications = false,
+      displayForegroundNotifications = false
     )
     SdkConfigStore(context).save(configuration)
     ComRaid.resetForTests()
@@ -134,6 +180,7 @@ class RemoteMessageReceiveColdProcessTest {
 
   private class RecordingTransport : HttpTransport {
     val requests: MutableList<HttpRequest> = java.util.Collections.synchronizedList(mutableListOf())
+
     @Volatile var nextResponse: HttpResponse? = null
 
     fun awaitRequests(count: Int, timeoutMs: Long = 5_000): List<HttpRequest> {

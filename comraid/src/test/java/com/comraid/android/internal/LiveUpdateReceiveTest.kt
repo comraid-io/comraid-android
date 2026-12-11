@@ -36,8 +36,8 @@ class LiveUpdateReceiveTest {
       ComRaidConfiguration(
         appId = "cr_app_test",
         apiBaseUrl = "https://api.example.com",
-        smallIconResourceId = android.R.drawable.sym_def_app_icon,
-      ),
+        smallIconResourceId = android.R.drawable.sym_def_app_icon
+      )
     )
   }
 
@@ -47,7 +47,7 @@ class LiveUpdateReceiveTest {
     title: String? = "On the way",
     body: String? = "7 min",
     progress: String? = "70",
-    status: String? = null,
+    status: String? = null
   ): Map<String, String> = buildMap {
     put("cr_activity_id", id)
     put("cr_activity_type", "delivery")
@@ -62,8 +62,7 @@ class LiveUpdateReceiveTest {
     put("cr_body", body ?: "")
   }
 
-  private fun posted(id: String = "order_8392"): Notification? =
-    shadowOf(manager).getNotification(id, LiveUpdateNotifier.NOTIFICATION_ID)
+  private fun posted(id: String = "order_8392"): Notification? = shadowOf(manager).getNotification(id, LiveUpdateNotifier.NOTIFICATION_ID)
 
   private fun Notification.text(key: String): String? = extras.getCharSequence(key)?.toString()
 

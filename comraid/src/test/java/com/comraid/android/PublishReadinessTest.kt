@@ -1,13 +1,13 @@
 package com.comraid.android
 
+import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
- * Publish-readiness contracts for Maven Central dry-run (ticket 12).
- * Bundle layout is validated by `:comraid:validateMavenCentralBundle`.
+ * Publish-readiness contracts for the JitPack release.
+ * Bundle layout is validated by `:comraid:validatePublication`.
  */
 class PublishReadinessTest {
   @Test
@@ -19,31 +19,25 @@ class PublishReadinessTest {
   }
 
   @Test
-  fun buildUsesStableSecurityCryptoNotAlpha() {
+  fun buildHasNoDeprecatedOrAlphaDependencies() {
     val buildScript = locate("comraid/build.gradle.kts", "build.gradle.kts")
     val text = buildScript.readText()
-    assertTrue(
-      "must depend on stable androidx.security:security-crypto:1.0.0",
-      text.contains("androidx.security:security-crypto:1.0.0"),
-    )
-    assertFalse("must not pin security-crypto alpha", text.contains("security-crypto:1.1.0-alpha"))
+    assertFalse("security-crypto is deprecated and must not return", text.contains("security-crypto"))
     assertFalse("must not contain -alpha dependency pins", Regex("""implementation\("[^"]+-alpha[^"]*"\)""").containsMatchIn(text))
   }
 
   @Test
-  fun centralPortalPublishingAndPomMetadataConfigured() {
+  fun publicationAndPomMetadataConfigured() {
     val buildScript = locate("comraid/build.gradle.kts", "build.gradle.kts")
     val text = buildScript.readText()
-    assertTrue(text.contains("publishToMavenCentral()"))
-    assertTrue(text.contains("com.vanniktech.maven.publish"))
-    assertTrue(text.contains("validateMavenCentralBundle"))
+    assertTrue(text.contains("maven-publish"))
+    assertTrue(text.contains("validatePublication"))
     assertTrue(text.contains("https://github.com/comraid-io/comraid-android"))
     assertTrue(text.contains("MIT License"))
     assertTrue(text.contains("scm:git:git://github.com/comraid-io/comraid-android.git"))
-    assertTrue(text.contains("signingInMemoryKey"))
+    assertFalse("Maven Central publishing was removed", text.contains("publishToMavenCentral"))
   }
 
-  private fun locate(vararg candidates: String): File =
-    candidates.map(::File).firstOrNull { it.isFile }
-      ?: error("could not locate ${candidates.joinToString()} from ${System.getProperty("user.dir")}")
+  private fun locate(vararg candidates: String): File = candidates.map(::File).firstOrNull { it.isFile }
+    ?: error("could not locate ${candidates.joinToString()} from ${System.getProperty("user.dir")}")
 }

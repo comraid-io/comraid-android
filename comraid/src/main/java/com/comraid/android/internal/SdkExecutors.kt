@@ -27,11 +27,10 @@ internal object SdkExecutors {
   }
 
   /** True when running on the process main looper. False when Looper is unavailable (JVM unit tests). */
-  fun isMainThread(): Boolean =
-    try {
-      val main = Looper.getMainLooper() ?: return false
-      Looper.myLooper() == main
-    } catch (_: Throwable) {
-      false
-    }
+  fun isMainThread(): Boolean = try {
+    val main = Looper.getMainLooper() ?: return false
+    Looper.myLooper() == main
+  } catch (_: Throwable) {
+    false
+  }
 }

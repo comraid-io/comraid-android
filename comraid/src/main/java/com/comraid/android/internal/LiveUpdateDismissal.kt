@@ -27,7 +27,7 @@ internal object LiveUpdateDismissal {
     api: MobileApiClient,
     reason: String = "dismissed",
     retryDelaysMillis: List<Long> = emptyList(),
-    sleep: (Long) -> Unit = { Thread.sleep(it) },
+    sleep: (Long) -> Unit = { Thread.sleep(it) }
   ): Outcome {
     val subscriptionId = subscriptions.subscriptionId?.takeIf { it.isNotBlank() } ?: return Outcome.RETRY
     val credential = subscriptions.credential?.takeIf { it.isNotBlank() } ?: return Outcome.RETRY

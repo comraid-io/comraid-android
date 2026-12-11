@@ -2,18 +2,16 @@ package com.comraid.android.internal
 
 import android.content.Context
 import android.os.Build
-import com.comraid.android.DeviceProperties
+import com.comraid.android.models.DeviceProperties
 import java.util.Locale
 import java.util.TimeZone
 
-fun interface DeviceInfoProvider {
-  fun collect(): DeviceProperties
+public fun interface DeviceInfoProvider {
+  public fun collect(): DeviceProperties
 }
 
-internal class AndroidDeviceInfoProvider(
-  private val context: Context,
-  private val sdkVersion: String = SdkVersion.VALUE,
-) : DeviceInfoProvider {
+internal class AndroidDeviceInfoProvider(private val context: Context, private val sdkVersion: String = SdkVersion.VALUE) :
+  DeviceInfoProvider {
   override fun collect(): DeviceProperties {
     val locale = Locale.getDefault()
     val appVersion = runCatching {
@@ -28,15 +26,12 @@ internal class AndroidDeviceInfoProvider(
       locale = locale.toLanguageTag().takeIf { it.isNotBlank() },
       timezone = TimeZone.getDefault().id.takeIf { it.isNotBlank() },
       language = locale.language.takeIf { it.isNotBlank() },
-      country = locale.country.takeIf { it.isNotBlank() },
+      country = locale.country.takeIf { it.isNotBlank() }
     )
   }
 }
 
-internal fun mergeDeviceProperties(
-  auto: DeviceProperties,
-  override: DeviceProperties?,
-): DeviceProperties {
+internal fun mergeDeviceProperties(auto: DeviceProperties, override: DeviceProperties?): DeviceProperties {
   if (override == null) return auto
   return DeviceProperties(
     appVersion = override.appVersion ?: auto.appVersion,
@@ -48,6 +43,6 @@ internal fun mergeDeviceProperties(
     timezone = override.timezone ?: auto.timezone,
     language = override.language ?: auto.language,
     country = override.country ?: auto.country,
-    extras = auto.extras + override.extras,
+    extras = auto.extras + override.extras
   )
 }

@@ -1,14 +1,20 @@
 package com.comraid.android.internal
 
-import com.comraid.android.InAppButton
-import com.comraid.android.InAppMessage
-import com.comraid.android.InAppMessageHandle
-import com.comraid.android.InAppMessageListener
-import com.comraid.android.InAppMessagePresenter
-import org.json.JSONArray
-import org.json.JSONObject
+import com.comraid.android.internal.diagnostics.CorruptionReporter
+import com.comraid.android.internal.diagnostics.DiagnosticsReporter
+import com.comraid.android.internal.diagnostics.Operations
+import com.comraid.android.listeners.InAppMessageHandle
+import com.comraid.android.listeners.InAppMessageListener
+import com.comraid.android.listeners.InAppMessagePresenter
+import com.comraid.android.models.InAppButton
+import com.comraid.android.models.InAppMessage
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** The in-app fetch had no registered Subscription to ask with: nothing was attempted. */
+internal class NoRegisteredSubscription : IllegalStateException("No registered Subscription")
 
 /** Draws a message with the SDK's default layouts. Returns false when there is no Activity to draw on. */
 internal interface InAppDisplay {
@@ -27,8 +33,7 @@ internal interface InAppInterruptible {
 }
 
 /** Storage key for the In-app cache: scoped to the backend and App ID so environments never share it. */
-internal fun inAppStateKey(apiBaseUrl: String, appId: String): String =
-  "state:${apiBaseUrl.trimEnd('/')}:${appId.trim()}"
+internal fun inAppStateKey(apiBaseUrl: String, appId: String): String = "state:${apiBaseUrl.trimEnd('/')}:${appId.trim()}"
 
 /** Where impression, click and dismissal ACKs go (the durable [AckQueue] in production). */
 internal interface InAppAckSink {
@@ -40,15 +45,11 @@ internal interface InAppAckSink {
 }
 
 /** Sends In-app outcomes through the durable [AckQueue]; [flush] decides when the network is touched. */
-internal class AckQueueInAppSink(
-  private val queue: AckQueue,
-  private val clock: () -> Long,
-  private val flush: () -> Unit,
-) : InAppAckSink {
+internal class AckQueueInAppSink(private val queue: AckQueue, private val clock: () -> Long, private val flush: () -> Unit) :
+  InAppAckSink {
   override fun delivered(deliveryId: String, token: String) = enqueue(deliveryId, token, AckKind.DELIVERED, null)
 
-  override fun opened(deliveryId: String, token: String, actionId: String?) =
-    enqueue(deliveryId, token, AckKind.OPENED, actionId)
+  override fun opened(deliveryId: String, token: String, actionId: String?) = enqueue(deliveryId, token, AckKind.OPENED, actionId)
 
   override fun dismissed(deliveryId: String, token: String) = enqueue(deliveryId, token, AckKind.DISMISSED, null)
 
@@ -62,8 +63,8 @@ internal class AckQueueInAppSink(
         actionId = actionId?.takeIf { it.isNotBlank() },
         enqueuedAt = now,
         attempts = 0,
-        nextAttemptAt = now,
-      ),
+        nextAttemptAt = now
+      )
     )
     flush()
   }
@@ -84,7 +85,9 @@ internal class InAppMessageManager(
   private val runInBackground: (() -> Unit) -> Unit,
   private val runOnMain: (() -> Unit) -> Unit,
   private val display: InAppDisplay,
+  private val reporter: DiagnosticsReporter = DiagnosticsReporter.NONE
 ) {
+  private val corruption = CorruptionReporter(reporter)
   private val lock = Any()
   private var cache: List<FetchedInAppMessage> = emptyList()
   private val shownIds = LinkedHashSet<String>()
@@ -145,6 +148,9 @@ internal class InAppMessageManager(
     }
     runInBackground {
       val result = runCatching { fetcher() }
+      // Nothing was attempted when there is no Subscription yet: not an outcome.
+      result.onSuccess { reporter.success(Operations.IN_APP_FETCH) }
+        .onFailure { if (it !is NoRegisteredSubscription) reporter.throwable(Operations.IN_APP_FETCH, it) }
       synchronized(lock) {
         fetchPending = false
         if (generation == startedAt) {
@@ -226,9 +232,8 @@ internal class InAppMessageManager(
     }
   }
 
-  private fun inWindow(message: InAppMessage, now: Long): Boolean =
-    (message.startAtMillis == null || now >= message.startAtMillis) &&
-      (message.endAtMillis == null || now < message.endAtMillis)
+  private fun inWindow(message: InAppMessage, now: Long): Boolean = (message.startAtMillis == null || now >= message.startAtMillis) &&
+    (message.endAtMillis == null || now < message.endAtMillis)
 
   private fun notifyListeners(block: (InAppMessageListener) -> Unit) {
     for (listener in listeners) {
@@ -236,7 +241,9 @@ internal class InAppMessageManager(
     }
   }
 
-  private inner class Handle(private val fetched: FetchedInAppMessage) : InAppMessageHandle, InAppInterruptible {
+  private inner class Handle(private val fetched: FetchedInAppMessage) :
+    InAppMessageHandle,
+    InAppInterruptible {
     private val message = fetched.message
     private var impressionDone = false
     private var dismissDone = false
@@ -296,7 +303,7 @@ internal class InAppMessageManager(
       if (shown != null) {
         for (i in 0 until shown.length()) shownIds += shown.optString(i)
       }
-    }
+    }.onFailure { corruption.parseFallback(raw) }
   }
 
   private fun persistLocked() {

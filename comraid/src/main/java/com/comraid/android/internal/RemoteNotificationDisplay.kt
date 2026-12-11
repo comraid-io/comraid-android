@@ -1,6 +1,7 @@
 package com.comraid.android.internal
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
@@ -14,6 +15,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.comraid.android.ComRaidConfiguration
+import com.comraid.android.internal.diagnostics.Diag
+import com.comraid.android.internal.diagnostics.Operations
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -29,26 +32,24 @@ internal object RemoteNotificationDisplay {
    * Posts an SDK-drawn tray item. Downloading the image and re-syncing channels are network I/O,
    * so calls from the main thread (for example `presentNotification`) hop to a background thread.
    */
-  fun show(
-    context: Context,
-    configuration: ComRaidConfiguration,
-    data: Map<String, String>,
-  ) {
+  fun show(context: Context, configuration: ComRaidConfiguration, data: Map<String, String>) {
     if (Looper.myLooper() == Looper.getMainLooper()) {
       val appContext = context.applicationContext
       thread(name = "comraid-notification", isDaemon = true) {
         runCatching { showBlocking(appContext, configuration, data) }
+          .onFailure { Diag.forContext(appContext).throwable(Operations.PUSH_DISPLAY, it) }
       }
     } else {
-      showBlocking(context, configuration, data)
+      try {
+        showBlocking(context, configuration, data)
+      } catch (e: Exception) {
+        Diag.forContext(context).throwable(Operations.PUSH_DISPLAY, e)
+        throw e
+      }
     }
   }
 
-  private fun showBlocking(
-    context: Context,
-    configuration: ComRaidConfiguration,
-    data: Map<String, String>,
-  ) {
+  private fun showBlocking(context: Context, configuration: ComRaidConfiguration, data: Map<String, String>) {
     val display = PushPayload.display(data)
     val title = display.title.ifBlank { return }
     // A Countdown Notification that arrives after its end is never shown.
@@ -66,7 +67,7 @@ internal object RemoteNotificationDisplay {
       context,
       notificationId,
       ComraidNotificationOpenActivity.contentIntent(context, data),
-      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
     val builder = NotificationCompat.Builder(context, channelId)
@@ -94,7 +95,7 @@ internal object RemoteNotificationDisplay {
           NotificationCompat.BigPictureStyle()
             .bigPicture(image)
             .bigLargeIcon(null as Bitmap?)
-            .setSummaryText(body),
+            .setSummaryText(body)
         )
     } else if (body.isNotBlank()) {
       builder.setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -116,7 +117,7 @@ internal object RemoteNotificationDisplay {
             putExtra(ComraidNotificationOpenActivity.EXTRA_REMOVE_TAG, postTag)
           }
         },
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
       )
       builder.addAction(actionIconResId(context, action.icon), action.text, actionIntent)
     }
@@ -135,6 +136,8 @@ internal object RemoteNotificationDisplay {
     NotificationOptions.apply(builder, pinned, display.countdownEndsAt, expiresAt, now)
     NotificationManagerCompat.from(context).notify(postTag, postId, builder.build())
     NotificationOptions.armExpiry(context, postTag, postId, expiresAt)
+    // Posted: that is the outcome (a missing permission or an empty title is not a failure of the SDK).
+    Diag.forContext(context).success(Operations.PUSH_DISPLAY)
   }
 
   /** Removes the shown push of a Delivery. Does nothing when it is not on screen. */
@@ -146,6 +149,7 @@ internal object RemoteNotificationDisplay {
   }
 
   /** Host drawable named by `content.push.actions[].icon`, or 0 (text-only button) when absent. */
+  @SuppressLint("DiscouragedApi") // the sender names the host resource at run time
   private fun actionIconResId(context: Context, icon: String?): Int {
     val name = icon?.trim()?.takeIf { it.isNotEmpty() } ?: return 0
     return context.resources.getIdentifier(name, "drawable", context.packageName)

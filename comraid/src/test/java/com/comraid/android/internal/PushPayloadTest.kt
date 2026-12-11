@@ -11,7 +11,7 @@ class PushPayloadTest {
     assertNull(PushPayload.attribution(mapOf("cr_delivery_id" to "d1")))
     assertNull(PushPayload.attribution(emptyMap()))
     val attr = PushPayload.attribution(
-      mapOf("cr_delivery_id" to "d1", "cr_attribution_token" to "tok"),
+      mapOf("cr_delivery_id" to "d1", "cr_attribution_token" to "tok")
     )!!
     assertEquals("d1", attr.deliveryId)
     assertEquals("tok", attr.attributionToken)
@@ -24,8 +24,8 @@ class PushPayloadTest {
         "cr_title" to "Hello",
         "cr_body" to "World",
         "cr_image_url" to "https://img",
-        "cr_android_channel_id" to "general",
-      ),
+        "cr_android_channel_id" to "general"
+      )
     )
     assertEquals("Hello", display.title)
     assertEquals("World", display.body)
@@ -41,8 +41,8 @@ class PushPayloadTest {
         "cr_sound" to "chime",
         "cr_badge" to "3",
         "cr_thread_id" to "order-42",
-        "cr_priority" to "normal",
-      ),
+        "cr_priority" to "normal"
+      )
     )
     assertEquals("chime", display.sound)
     assertEquals(3, display.badge)
@@ -71,7 +71,7 @@ class PushPayloadTest {
   @Test
   fun actions_parse_cr_actions_json() {
     val actions = PushPayload.actions(
-      mapOf("cr_actions" to """[{"id":"accept","text":"Accept","icon":"ic_ok"},{"id":"x"}]"""),
+      mapOf("cr_actions" to """[{"id":"accept","text":"Accept","icon":"ic_ok"},{"id":"x"}]""")
     )
     assertEquals(1, actions.size)
     assertEquals("accept", actions[0].id)
@@ -84,7 +84,7 @@ class PushPayloadTest {
     val data = PushPayload.fromFcmData(
       data = mapOf("cr_delivery_id" to "d1"),
       notificationTitle = "NTitle",
-      notificationBody = "NBody",
+      notificationBody = "NBody"
     )
     assertEquals("NTitle", data["cr_title"])
     assertEquals("NBody", data["cr_body"])
@@ -98,11 +98,11 @@ class PushPayloadTest {
     assertNull(PushPayload.deepLink(mapOf("cr_deep_link" to "not-a-uri")))
     assertEquals(
       "myapp://orders/42",
-      PushPayload.deepLink(mapOf("cr_deep_link" to "myapp://orders/42")),
+      PushPayload.deepLink(mapOf("cr_deep_link" to "myapp://orders/42"))
     )
     assertEquals(
       "https://example.com/o/1",
-      PushPayload.deepLink(mapOf("cr_deep_link" to " https://example.com/o/1 ")),
+      PushPayload.deepLink(mapOf("cr_deep_link" to " https://example.com/o/1 "))
     )
   }
 
@@ -110,14 +110,14 @@ class PushPayloadTest {
   fun contentOpenUri_prefers_deep_link_else_attribution_open() {
     assertEquals(
       "comraid://open/d1",
-      PushPayload.contentOpenUri("d1", mapOf("cr_title" to "Hi")),
+      PushPayload.contentOpenUri("d1", mapOf("cr_title" to "Hi"))
     )
     assertEquals(
       "myapp://orders/42",
       PushPayload.contentOpenUri(
         "d1",
-        mapOf("cr_deep_link" to "myapp://orders/42"),
-      ),
+        mapOf("cr_deep_link" to "myapp://orders/42")
+      )
     )
   }
 }

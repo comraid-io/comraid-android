@@ -16,9 +16,9 @@ class RemoteMessageMapperTest {
         "cr_deep_link" to "app://x",
         "cr_actions" to """[{"id":"accept","text":"Accept"}]""",
         "cr_attribution_token" to "tok",
-        "path" to "/home",
+        "path" to "/home"
       ),
-      actionId = "accept",
+      actionId = "accept"
     )
     assertEquals("m1", event.messageId)
     assertEquals("d1", event.deliveryId)
@@ -55,8 +55,8 @@ class RemoteMessageMapperTest {
         "cr_thread_id" to "order-42",
         "cr_android_channel_id" to "orders",
         "cr_priority" to "normal",
-        "order_id" to "42",
-      ),
+        "order_id" to "42"
+      )
     )
     assertEquals("https://cdn.example.com/a.png", event.imageUrl)
     assertEquals("Order update", event.subtitle)
@@ -83,7 +83,7 @@ class RemoteMessageMapperTest {
   @Test
   fun blank_subtitle_is_null() {
     val event = RemoteMessageMapper.toEvent(
-      mapOf("cr_title" to "Hello", "cr_subtitle" to "   "),
+      mapOf("cr_title" to "Hello", "cr_subtitle" to "   ")
     )
     assertNull(event.subtitle)
   }
@@ -105,7 +105,7 @@ class RemoteMessageMapperTest {
       "cr_thread_id" to "order-42",
       "cr_android_channel_id" to "orders",
       "cr_priority" to "normal",
-      "order_id" to "42",
+      "order_id" to "42"
     )
     val restored = RemoteMessageMapper.toPayload(RemoteMessageMapper.toEvent(payload))
     assertEquals("m1", restored["cr_message_id"])
@@ -127,7 +127,7 @@ class RemoteMessageMapperTest {
   @Test
   fun round_trip_omits_absent_optional_presentation_keys() {
     val restored = RemoteMessageMapper.toPayload(
-      RemoteMessageMapper.toEvent(mapOf("cr_title" to "Hello", "cr_body" to "World")),
+      RemoteMessageMapper.toEvent(mapOf("cr_title" to "Hello", "cr_body" to "World"))
     )
     assertEquals("Hello", restored["cr_title"])
     assertEquals("World", restored["cr_body"])

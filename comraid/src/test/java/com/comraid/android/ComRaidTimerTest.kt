@@ -9,6 +9,11 @@ import com.comraid.android.internal.NotificationScheduler
 import com.comraid.android.internal.ScheduleStore
 import com.comraid.android.internal.TimerStore
 import com.comraid.android.internal.TokenProvider
+import com.comraid.android.models.ComRaidException
+import com.comraid.android.models.ComRaidNotification
+import com.comraid.android.models.ComRaidScheduleRequest
+import com.comraid.android.models.ComRaidScheduleResult
+import com.comraid.android.models.TimerState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -31,7 +36,7 @@ class ComRaidTimerTest {
     ComRaid.configureForTests(
       configuration = ComRaidConfiguration(
         appId = "cr_app_test",
-        smallIconResourceId = 1,
+        smallIconResourceId = 1
       ),
       transport = UnusedTransport(),
       tokenProvider = FixedTokenProvider("token"),
@@ -39,7 +44,7 @@ class ComRaidTimerTest {
       scheduleStore = scheduleStore,
       timerStore = timerStore,
       scheduler = scheduler,
-      clock = { nowMillis },
+      clock = { nowMillis }
     )
   }
 
@@ -47,7 +52,7 @@ class ComRaidTimerTest {
   fun startTimer_persists_running_timer_and_schedules() {
     val result = ComRaid.startTimer(
       notification = ComRaidNotification(id = "focus-1", title = "Focus", body = "Done"),
-      durationMillis = 60_000L,
+      durationMillis = 60_000L
     )
 
     assertEquals("focus-1", result.id)
@@ -65,7 +70,7 @@ class ComRaidTimerTest {
   fun pauseTimer_clears_schedule_and_stores_remaining() {
     ComRaid.startTimer(
       notification = ComRaidNotification(id = "focus-1", title = "Focus", body = "Done"),
-      durationMillis = 60_000L,
+      durationMillis = 60_000L
     )
     nowMillis += 15_000L
 
@@ -82,7 +87,7 @@ class ComRaidTimerTest {
   fun resumeTimer_reschedules_from_remaining() {
     ComRaid.startTimer(
       notification = ComRaidNotification(id = "focus-1", title = "Focus", body = "Done"),
-      durationMillis = 60_000L,
+      durationMillis = 60_000L
     )
     nowMillis += 20_000L
     ComRaid.pauseTimer("focus-1")
@@ -103,7 +108,7 @@ class ComRaidTimerTest {
   fun cancelTimer_marks_cancelled_and_removes_schedule() {
     ComRaid.startTimer(
       notification = ComRaidNotification(id = "focus-1", title = "Focus", body = "Done"),
-      durationMillis = 60_000L,
+      durationMillis = 60_000L
     )
 
     ComRaid.cancelTimer("focus-1")
@@ -125,7 +130,7 @@ class ComRaidTimerTest {
   fun pauseTimer_when_paused_throws_timerNotPaused() {
     ComRaid.startTimer(
       notification = ComRaidNotification(id = "focus-1", title = "Focus", body = "Done"),
-      durationMillis = 60_000L,
+      durationMillis = 60_000L
     )
     ComRaid.pauseTimer("focus-1")
     assertThrows(ComRaidException.TimerNotPaused::class.java) {
@@ -137,7 +142,7 @@ class ComRaidTimerTest {
   fun restore_reschedules_running_timers_after_boot() {
     ComRaid.startTimer(
       notification = ComRaidNotification(id = "focus-1", title = "Focus", body = "Done"),
-      durationMillis = 60_000L,
+      durationMillis = 60_000L
     )
     scheduler.scheduled.clear()
     // Simulate reboot wiping AlarmManager while durable stores survive.
@@ -154,7 +159,7 @@ class ComRaidTimerTest {
   fun restore_does_not_reschedule_paused_timers() {
     ComRaid.startTimer(
       notification = ComRaidNotification(id = "focus-1", title = "Focus", body = "Done"),
-      durationMillis = 60_000L,
+      durationMillis = 60_000L
     )
     ComRaid.pauseTimer("focus-1")
     scheduler.scheduled.clear()
@@ -169,16 +174,13 @@ class ComRaidTimerTest {
     val scheduled = mutableListOf<ComRaidScheduleRequest>()
     val cancelled = mutableListOf<String>()
 
-    override fun schedule(
-      request: ComRaidScheduleRequest,
-      configuration: ComRaidConfiguration,
-    ): ComRaidScheduleResult {
+    override fun schedule(request: ComRaidScheduleRequest, configuration: ComRaidConfiguration): ComRaidScheduleResult {
       scheduled += request
       return ComRaidScheduleResult(
         id = request.notification.id,
         requestedPrecision = request.precision,
         appliedPrecision = request.precision,
-        triggerAtMillis = request.triggerAtMillis,
+        triggerAtMillis = request.triggerAtMillis
       )
     }
 
@@ -188,8 +190,7 @@ class ComRaidTimerTest {
   }
 
   private class UnusedTransport : HttpTransport {
-    override fun execute(request: HttpRequest): HttpResponse =
-      error("HTTP should not be called from timer tests")
+    override fun execute(request: HttpRequest): HttpResponse = error("HTTP should not be called from timer tests")
   }
 
   private class FixedTokenProvider(private val token: String) : TokenProvider {

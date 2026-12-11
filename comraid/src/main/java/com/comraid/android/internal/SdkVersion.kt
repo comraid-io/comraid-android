@@ -1,6 +1,11 @@
 package com.comraid.android.internal
 
-/** Library version sent as `sdk_version` (keep in sync with `comraid/build.gradle.kts`). */
+import com.comraid.android.BuildConfig
+
+/**
+ * Library version sent as `sdk_version` and in the `User-Agent` / `X-ComRaid-SDK` headers.
+ * Generated from `comraidVersion` in `gradle.properties` (never edit by hand).
+ */
 internal object SdkVersion {
-  const val VALUE = "0.1.0"
+  val VALUE: String = BuildConfig.SDK_VERSION
 }

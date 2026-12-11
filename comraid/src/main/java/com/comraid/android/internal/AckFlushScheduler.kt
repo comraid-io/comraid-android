@@ -12,9 +12,7 @@ internal fun interface AckFlushScheduler {
   fun schedule()
 }
 
-internal class WorkManagerAckFlushScheduler(
-  context: Context,
-) : AckFlushScheduler {
+internal class WorkManagerAckFlushScheduler(context: Context) : AckFlushScheduler {
   private val appContext = context.applicationContext
 
   override fun schedule() {
@@ -22,13 +20,13 @@ internal class WorkManagerAckFlushScheduler(
       .setConstraints(
         Constraints.Builder()
           .setRequiredNetworkType(NetworkType.CONNECTED)
-          .build(),
+          .build()
       )
       .build()
     WorkManager.getInstance(appContext).enqueueUniqueWork(
       UNIQUE_WORK_NAME,
       ExistingWorkPolicy.KEEP,
-      request,
+      request
     )
   }
 

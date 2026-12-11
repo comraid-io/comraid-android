@@ -13,7 +13,7 @@ internal object RemoteDisplayPolicy {
     data: Map<String, String>,
     hasFcmNotificationBlock: Boolean,
     appInForeground: Boolean,
-    displayForegroundNotifications: Boolean,
+    displayForegroundNotifications: Boolean
   ): Boolean {
     if (PushPayload.isDataOnly(data)) return false
     if (PushPayload.display(data).title.isBlank()) return false

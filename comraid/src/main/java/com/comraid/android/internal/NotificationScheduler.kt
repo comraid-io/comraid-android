@@ -1,8 +1,8 @@
 package com.comraid.android.internal
 
 import com.comraid.android.ComRaidConfiguration
-import com.comraid.android.ComRaidScheduleRequest
-import com.comraid.android.ComRaidScheduleResult
+import com.comraid.android.models.ComRaidScheduleRequest
+import com.comraid.android.models.ComRaidScheduleResult
 
 internal interface NotificationScheduler {
   fun schedule(request: ComRaidScheduleRequest, configuration: ComRaidConfiguration): ComRaidScheduleResult

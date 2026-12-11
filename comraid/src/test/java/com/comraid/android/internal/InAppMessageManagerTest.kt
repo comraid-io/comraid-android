@@ -1,11 +1,11 @@
 package com.comraid.android.internal
 
-import com.comraid.android.InAppButton
-import com.comraid.android.InAppLayout
-import com.comraid.android.InAppMessage
-import com.comraid.android.InAppMessageHandle
-import com.comraid.android.InAppMessageListener
-import com.comraid.android.InAppMessagePresenter
+import com.comraid.android.listeners.InAppMessageHandle
+import com.comraid.android.listeners.InAppMessageListener
+import com.comraid.android.listeners.InAppMessagePresenter
+import com.comraid.android.models.InAppButton
+import com.comraid.android.models.InAppLayout
+import com.comraid.android.models.InAppMessage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -99,7 +99,7 @@ class InAppMessageManagerTest {
     clock = { now },
     runInBackground = { it() },
     runOnMain = { it() },
-    display = display,
+    display = display
   )
 
   private fun msg(
@@ -107,7 +107,7 @@ class InAppMessageManagerTest {
     start: Long? = null,
     end: Long? = null,
     test: Boolean = false,
-    buttons: List<InAppButton> = listOf(InAppButton("open", "Open", "myapp://x")),
+    buttons: List<InAppButton> = listOf(InAppButton("open", "Open", "myapp://x"))
   ) = FetchedInAppMessage(
     message = InAppMessage(
       id = id,
@@ -117,10 +117,10 @@ class InAppMessageManagerTest {
       buttons = buttons,
       startAtMillis = start,
       endAtMillis = end,
-      isTest = test,
+      isTest = test
     ),
     deliveryId = if (test) null else "delivery-$id",
-    attributionToken = if (test) null else "token-$id",
+    attributionToken = if (test) null else "token-$id"
   )
 
   @Test
@@ -176,7 +176,7 @@ class InAppMessageManagerTest {
     fetched = listOf(
       msg("future", start = now + 60_000),
       msg("expired", end = now - 60_000),
-      msg("open", start = now - 60_000, end = now + 60_000),
+      msg("open", start = now - 60_000, end = now + 60_000)
     )
     manager().onForeground()
 
@@ -328,9 +328,9 @@ class InAppMessageManagerTest {
         "didDisplay:a",
         "didClick:a:open:myapp://x",
         "willDismiss:a",
-        "didDismiss:a",
+        "didDismiss:a"
       ),
-      listener.events,
+      listener.events
     )
 
     manager.removeListener(listener)
@@ -400,7 +400,7 @@ class InAppMessageManagerTest {
     clock = { now },
     runInBackground = { deferred.queue += it },
     runOnMain = { it() },
-    display = display,
+    display = display
   )
 
   @Test
@@ -410,7 +410,7 @@ class InAppMessageManagerTest {
       org.json.JSONObject()
         .put("messages", org.json.JSONArray().put(msg("stale").toCacheJson()))
         .put("shown", org.json.JSONArray())
-        .toString(),
+        .toString()
     )
     display.shown.clear()
 
