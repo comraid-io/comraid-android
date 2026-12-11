@@ -10,7 +10,7 @@ import org.json.JSONObject
  * Works from persisted [SdkConfigStore] without requiring foreground ComRaid init.
  * Does not route deep links — the host reads `deepLink` from the opened event.
  */
-class ComraidNotificationActionReceiver : BroadcastReceiver() {
+public class ComraidNotificationActionReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent?) {
     if (intent == null) return
     val raw = intent.getStringExtra(EXTRA_DATA_JSON) ?: return
@@ -24,9 +24,9 @@ class ComraidNotificationActionReceiver : BroadcastReceiver() {
     helpers.queue.flushAsync()
   }
 
-  companion object {
-    const val EXTRA_KIND = "com.comraid.ack.kind"
-    const val EXTRA_ACTION_ID = "com.comraid.ack.action_id"
-    const val EXTRA_DATA_JSON = "com.comraid.ack.data_json"
+  public companion object {
+    public const val EXTRA_KIND: String = "com.comraid.ack.kind"
+    public const val EXTRA_ACTION_ID: String = "com.comraid.ack.action_id"
+    public const val EXTRA_DATA_JSON: String = "com.comraid.ack.data_json"
   }
 }

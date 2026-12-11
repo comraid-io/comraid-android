@@ -1,5 +1,6 @@
 package com.comraid.android.internal
 
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ContentResolver
@@ -7,6 +8,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
+import androidx.core.net.toUri
 import com.comraid.android.ComRaidConfiguration
 import kotlin.concurrent.thread
 
@@ -18,8 +20,8 @@ internal object NotificationChannels {
       NotificationChannel(
         configuration.defaultChannelId,
         configuration.defaultChannelName,
-        NotificationManager.IMPORTANCE_DEFAULT,
-      ),
+        NotificationManager.IMPORTANCE_DEFAULT
+      )
     )
   }
 
@@ -44,11 +46,7 @@ internal object NotificationChannels {
    * on Android 8+ a notification posted to a missing channel is silently dropped.
    * Blocking; call from a background thread.
    */
-  fun resolveChannelId(
-    context: Context,
-    configuration: ComRaidConfiguration,
-    requested: String?,
-  ): String {
+  fun resolveChannelId(context: Context, configuration: ComRaidConfiguration, requested: String?): String {
     val fallback = configuration.defaultChannelId
     if (requested.isNullOrBlank()) return fallback
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return requested
@@ -56,7 +54,7 @@ internal object NotificationChannels {
     if (manager.getNotificationChannel(requested) != null) return requested
     val api = MobileApiClient(
       configuration.appId.trim(),
-      UrlConnectionHttpTransport(configuration.apiBaseUrl),
+      UrlConnectionHttpTransport(configuration.apiBaseUrl)
     )
     syncCategories(context, api)
     return if (manager.getNotificationChannel(requested) != null) requested else fallback
@@ -70,7 +68,7 @@ internal object NotificationChannels {
         NotificationChannel(
           category.androidChannelId,
           category.name,
-          importance(category.androidImportance),
+          importance(category.androidImportance)
         ).apply {
           enableLights(category.androidLights)
           // Android fixes a channel's sound when it is first created; later edits need a new channel.
@@ -80,11 +78,12 @@ internal object NotificationChannels {
               AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build(),
+                .build()
             )
           }
           when (val vib = category.androidVibration) {
             false -> vibrationPattern = longArrayOf()
+
             is org.json.JSONArray -> {
               val pattern = buildList {
                 for (i in 0 until vib.length()) {
@@ -93,24 +92,27 @@ internal object NotificationChannels {
               }.toLongArray()
               if (pattern.isNotEmpty()) vibrationPattern = pattern
             }
+
             is List<*> -> {
               val pattern = vib.mapNotNull { (it as? Number)?.toLong() }.toLongArray()
               if (pattern.isNotEmpty()) vibrationPattern = pattern
             }
           }
-        },
+        }
       )
     }
   }
 
   /** `android.resource://` URI for a host `res/raw` sound, or null when blank, `default`, or missing. */
+  @SuppressLint("DiscouragedApi") // the sender names the host resource at run time
   fun rawSoundUri(context: Context, sound: String?): Uri? {
     val name = PushPayload.soundResourceName(sound) ?: return null
     val resId = context.resources.getIdentifier(name, "raw", context.packageName)
     if (resId == 0) return null
-    return Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/$resId")
+    return "${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/$resId".toUri()
   }
 
+  @SuppressLint("InlinedApi") // compile-time constants, safe on API 23
   private fun importance(value: String): Int = when (value.lowercase()) {
     "none" -> NotificationManager.IMPORTANCE_NONE
     "min" -> NotificationManager.IMPORTANCE_MIN

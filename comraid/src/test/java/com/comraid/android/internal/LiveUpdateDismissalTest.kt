@@ -31,7 +31,7 @@ class LiveUpdateDismissalTest {
   private val configuration = ComRaidConfiguration(
     appId = "cr_app_test",
     apiBaseUrl = "https://api.example.com",
-    smallIconResourceId = android.R.drawable.sym_def_app_icon,
+    smallIconResourceId = android.R.drawable.sym_def_app_icon
   )
 
   @Before
@@ -51,7 +51,7 @@ class LiveUpdateDismissalTest {
       subscriptions = subscriptions,
       api = MobileApiClient(configuration.appId, transport),
       retryDelaysMillis = delays,
-      sleep = {},
+      sleep = {}
     )
   }
 
@@ -105,7 +105,12 @@ class LiveUpdateDismissalTest {
     SdkConfigStore(context).save(configuration)
     LiveUpdateReceive.handleFcmData(
       context,
-      mapOf("cr_activity_id" to "order_8392", "cr_activity_type" to "delivery", "cr_activity_op" to "start", "cr_activity_title" to "On the way"),
+      mapOf(
+        "cr_activity_id" to "order_8392",
+        "cr_activity_type" to "delivery",
+        "cr_activity_op" to "start",
+        "cr_activity_title" to "On the way"
+      )
     )
 
     val n = shadowOf(context.getSystemService(NotificationManager::class.java))
@@ -147,7 +152,7 @@ class LiveUpdateDismissalTest {
     for (id in listOf("Aa", "BB")) {
       LiveUpdateReceive.handleFcmData(
         context,
-        mapOf("cr_activity_id" to id, "cr_activity_type" to "t", "cr_activity_op" to "start", "cr_activity_title" to "T"),
+        mapOf("cr_activity_id" to id, "cr_activity_type" to "t", "cr_activity_op" to "start", "cr_activity_title" to "T")
       )
     }
     val manager = shadowOf(context.getSystemService(NotificationManager::class.java))
@@ -161,7 +166,12 @@ class LiveUpdateDismissalTest {
   fun aFinalStateNotificationDoesNotReportAnything() {
     LiveUpdateReceive.handleFcmData(
       context,
-      mapOf("cr_activity_id" to "order_8392", "cr_activity_type" to "delivery", "cr_activity_op" to "end", "cr_activity_title" to "Delivered"),
+      mapOf(
+        "cr_activity_id" to "order_8392",
+        "cr_activity_type" to "delivery",
+        "cr_activity_op" to "end",
+        "cr_activity_title" to "Delivered"
+      )
     )
     val n = shadowOf(context.getSystemService(NotificationManager::class.java))
       .getNotification("order_8392", LiveUpdateNotifier.NOTIFICATION_ID)!!
@@ -171,7 +181,9 @@ class LiveUpdateDismissalTest {
   private class ScriptedTransport : HttpTransport {
     val requests = mutableListOf<HttpRequest>()
     private val scripted = ArrayDeque<HttpResponse>()
-    fun script(vararg responses: HttpResponse) { scripted.addAll(responses) }
+    fun script(vararg responses: HttpResponse) {
+      scripted.addAll(responses)
+    }
     override fun execute(request: HttpRequest): HttpResponse {
       requests += request
       return scripted.removeFirstOrNull() ?: HttpResponse(204, "")

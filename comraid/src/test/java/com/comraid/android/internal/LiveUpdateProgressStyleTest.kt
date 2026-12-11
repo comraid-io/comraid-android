@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:property-naming")
+
 package com.comraid.android.internal
 
 import android.Manifest
@@ -36,7 +38,7 @@ class LiveUpdateProgressStyleTest {
     shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
     LiveUpdateStore(context).clearForTests()
     SdkConfigStore(context).save(
-      ComRaidConfiguration(appId = "cr_app_test", smallIconResourceId = android.R.drawable.sym_def_app_icon),
+      ComRaidConfiguration(appId = "cr_app_test", smallIconResourceId = android.R.drawable.sym_def_app_icon)
     )
   }
 
@@ -50,11 +52,10 @@ class LiveUpdateProgressStyleTest {
       put("cr_activity_body", "7 min")
       progress?.let { put("cr_activity_progress", it) }
       status?.let { put("cr_activity_status_text", it) }
-    },
+    }
   )
 
-  private fun posted(): Notification =
-    shadowOf(manager).getNotification("order_8392", LiveUpdateNotifier.NOTIFICATION_ID)!!
+  private fun posted(): Notification = shadowOf(manager).getNotification("order_8392", LiveUpdateNotifier.NOTIFICATION_ID)!!
 
   @Test
   fun usesTheProgressStyleAndAsksToBePromoted() {
@@ -74,8 +75,8 @@ class LiveUpdateProgressStyleTest {
   fun theActivityTypeIsStillStoredSoItCanBeListed() {
     assertTrue(start(progress = "40", status = null))
     assertEquals(
-      listOf(com.comraid.android.ComRaidLiveActivity("order_8392", "delivery")),
-      LiveUpdateNotifier.active(context),
+      listOf(com.comraid.android.models.ComRaidLiveActivity("order_8392", "delivery")),
+      LiveUpdateNotifier.active(context)
     )
   }
 

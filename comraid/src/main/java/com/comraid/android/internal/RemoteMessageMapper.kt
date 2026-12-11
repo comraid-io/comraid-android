@@ -26,7 +26,7 @@ internal object RemoteMessageMapper {
       androidChannelId = display.androidChannelId,
       priority = display.priority,
       countdownEndsAt = display.countdownEndsAt,
-      pinnedUntil = display.pinnedUntil,
+      pinnedUntil = display.pinnedUntil
     )
   }
 
@@ -40,7 +40,7 @@ internal object RemoteMessageMapper {
             put("text", action.text)
             action.icon?.let { put("icon", it) }
           }
-        },
+        }
       ).toString()
     } else {
       null

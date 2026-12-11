@@ -11,13 +11,7 @@ import androidx.core.app.NotificationManagerCompat
 
 /** Countdown and Pinned options, shared by pushes and Local notifications (ADR 0020). */
 internal object NotificationOptions {
-  fun apply(
-    builder: NotificationCompat.Builder,
-    pinned: Boolean,
-    countdownEndsAt: Long?,
-    expiresAt: Long?,
-    now: Long,
-  ) {
+  fun apply(builder: NotificationCompat.Builder, pinned: Boolean, countdownEndsAt: Long?, expiresAt: Long?, now: Long) {
     if (pinned) builder.setOngoing(true)
     // A chronometer can only count down from Android 7; below that the notification is static.
     if (countdownEndsAt != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -42,7 +36,7 @@ internal object NotificationOptions {
       .setAction(ComraidNotificationStateReceiver.ACTION_EXPIRE)
       .setData(
         Uri.Builder().scheme(ComraidScheduler.SCHEME).authority("expire")
-          .appendPath(id.toString()).appendQueryParameter("tag", tag.orEmpty()).build(),
+          .appendPath(id.toString()).appendQueryParameter("tag", tag.orEmpty()).build()
       )
       .putExtra(ComraidNotificationStateReceiver.EXTRA_TAG, tag)
       .putExtra(ComraidNotificationStateReceiver.EXTRA_NOTIFICATION_ID, id)
@@ -50,7 +44,7 @@ internal object NotificationOptions {
       context,
       0,
       intent,
-      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
     if (expiresAt == null) alarms.cancel(pending) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, expiresAt, pending)
   }

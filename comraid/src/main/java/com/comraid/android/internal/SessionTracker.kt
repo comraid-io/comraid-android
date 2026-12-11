@@ -7,10 +7,7 @@ package com.comraid.android.internal
  * If background was never observed, debounce against the last recorded session time
  * so repeated foregrounds do not immediately re-POST.
  */
-internal class SessionTracker(
-  private val debounceMs: Long = DEFAULT_DEBOUNCE_MS,
-  private val clock: () -> Long,
-) {
+internal class SessionTracker(private val debounceMs: Long = DEFAULT_DEBOUNCE_MS, private val clock: () -> Long) {
   private var lastBackgroundAt: Long? = null
   private var lastSessionAt: Long? = null
 

@@ -11,6 +11,8 @@ import com.comraid.android.internal.LiveUpdateReports
 import com.comraid.android.internal.LiveUpdateStore
 import com.comraid.android.internal.SdkConfigStore
 import com.comraid.android.internal.TokenProvider
+import com.comraid.android.models.ComRaidLiveActivity
+import java.util.concurrent.CopyOnWriteArrayList
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -21,7 +23,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Seam: the public Live activity methods the app (and the React Native module) call to see which
@@ -38,7 +39,7 @@ class LiveActivityHostApiTest {
   private val configuration = ComRaidConfiguration(
     appId = "cr_app_test",
     apiBaseUrl = "https://api.example.com",
-    smallIconResourceId = android.R.drawable.sym_def_app_icon,
+    smallIconResourceId = android.R.drawable.sym_def_app_icon
   )
 
   @org.junit.After
@@ -61,20 +62,19 @@ class LiveActivityHostApiTest {
       transport = transport,
       tokenProvider = TokenProvider { "fcm-token" },
       subscriptionStore = InMemorySubscriptionStore().apply { save("sub-1", "cred-1") },
-      context = context,
+      context = context
     )
   }
 
-  private fun live(op: String, id: String, type: String = "delivery", title: String? = "On the way") =
-    LiveUpdateReceive.handleFcmData(
-      context,
-      buildMap {
-        put("cr_activity_id", id)
-        put("cr_activity_type", type)
-        put("cr_activity_op", op)
-        title?.let { put("cr_activity_title", it) }
-      },
-    )
+  private fun live(op: String, id: String, type: String = "delivery", title: String? = "On the way") = LiveUpdateReceive.handleFcmData(
+    context,
+    buildMap {
+      put("cr_activity_id", id)
+      put("cr_activity_type", type)
+      put("cr_activity_op", op)
+      title?.let { put("cr_activity_title", it) }
+    }
+  )
 
   @Test
   fun listsTheLiveActivitiesThatAreShowing() {
@@ -83,7 +83,7 @@ class LiveActivityHostApiTest {
 
     assertEquals(
       listOf(ComRaidLiveActivity("order_2", "delivery"), ComRaidLiveActivity("ride_1", "ride")),
-      ComRaid.liveActivities().sortedBy { it.id },
+      ComRaid.liveActivities().sortedBy { it.id }
     )
   }
 
@@ -91,8 +91,11 @@ class LiveActivityHostApiTest {
   fun aFinishedActivityAndOrdinaryNotificationsAreNotListed() {
     live("start", "order_1")
     live("end", "order_1", title = "Delivered") // leaves a final-state notification, not a running one
-    manager.notify(42, androidx.core.app.NotificationCompat.Builder(context, "x")
-      .setSmallIcon(android.R.drawable.sym_def_app_icon).setContentTitle("hi").build())
+    manager.notify(
+      42,
+      androidx.core.app.NotificationCompat.Builder(context, "x")
+        .setSmallIcon(android.R.drawable.sym_def_app_icon).setContentTitle("hi").build()
+    )
 
     assertTrue(ComRaid.liveActivities().isEmpty())
   }

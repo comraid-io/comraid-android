@@ -1,8 +1,8 @@
 package com.comraid.android
 
+import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * Acceptance seam: root README method reference vs gap matrix §3 (Android public ComRaid).
@@ -60,14 +60,14 @@ class ReadmeMethodReferenceParityTest {
       "optOutInApp",
       "optInInApp",
       "liveActivities",
-      "endLiveActivity",
+      "endLiveActivity"
     )
     val missing = methods.filterNot { method ->
       readme.contains("### `$method") || readme.contains("### `ComRaid.$method")
     }
     assertTrue(
       "README Depth B must document each public method (gap matrix §3). Missing: $missing",
-      missing.isEmpty(),
+      missing.isEmpty()
     )
   }
 
@@ -75,19 +75,19 @@ class ReadmeMethodReferenceParityTest {
   fun documentsErrorsAndAutomaticSession() {
     assertTrue(
       "README must include an Errors subsection for ComRaidException",
-      readme.contains("## Errors") && readme.contains("ComRaidException"),
+      readme.contains("## Errors") && readme.contains("ComRaidException")
     )
     assertTrue(
       "README must note session is automatic (no public SDK method)",
       readme.contains("/session") &&
         readme.contains("no") &&
-        (readme.contains("public `session`") || readme.contains("hosts do not call")),
+        (readme.contains("public `session`") || readme.contains("hosts do not call"))
     )
     assertTrue(
       "README must list automatically collected Properties",
       readme.contains("app_version") &&
         readme.contains("sdk_version") &&
-        readme.contains("timezone"),
+        readme.contains("timezone")
     )
   }
 
@@ -95,7 +95,7 @@ class ReadmeMethodReferenceParityTest {
   fun crossLinksCanonicalDocsAndroidPage() {
     assertTrue(
       "README must cross-link https://docs.comraid.io/sdks/android",
-      readme.contains("https://docs.comraid.io/sdks/android"),
+      readme.contains("https://docs.comraid.io/sdks/android")
     )
   }
 
@@ -106,14 +106,13 @@ class ReadmeMethodReferenceParityTest {
       "configure",
       "login",
       "schedule",
-      "acknowledgeDelivered",
+      "acknowledgeDelivered"
     )
     markers.forEach { marker ->
       assertTrue("clustered examples should mention $marker", readme.contains(marker))
     }
   }
 
-  private fun locate(vararg candidates: String): File =
-    candidates.map(::File).firstOrNull { it.isFile }
-      ?: error("could not locate ${candidates.joinToString()} from ${System.getProperty("user.dir")}")
+  private fun locate(vararg candidates: String): File = candidates.map(::File).firstOrNull { it.isFile }
+    ?: error("could not locate ${candidates.joinToString()} from ${System.getProperty("user.dir")}")
 }

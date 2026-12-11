@@ -9,10 +9,10 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.TextView
-import com.comraid.android.InAppButton
-import com.comraid.android.InAppLayout
-import com.comraid.android.InAppMessage
-import com.comraid.android.InAppMessageHandle
+import com.comraid.android.listeners.InAppMessageHandle
+import com.comraid.android.models.InAppButton
+import com.comraid.android.models.InAppLayout
+import com.comraid.android.models.InAppMessage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -31,7 +31,9 @@ import org.robolectric.shadows.ShadowDialog
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], manifest = Config.NONE)
 class InAppRendererTest {
-  private class RecordingHandle : InAppMessageHandle, InAppInterruptible {
+  private class RecordingHandle :
+    InAppMessageHandle,
+    InAppInterruptible {
     val events = mutableListOf<String>()
 
     override fun interrupted() {
@@ -66,14 +68,14 @@ class InAppRendererTest {
   private fun message(
     layout: InAppLayout = InAppLayout.MODAL,
     imageUrl: String? = null,
-    buttons: List<InAppButton> = listOf(InAppButton("open", "Open", "myapp://x"), InAppButton("later", "Later")),
+    buttons: List<InAppButton> = listOf(InAppButton("open", "Open", "myapp://x"), InAppButton("later", "Later"))
   ) = InAppMessage(
     id = "m1",
     layout = layout,
     title = "Welcome back",
     body = "See what is new",
     imageUrl = imageUrl,
-    buttons = buttons,
+    buttons = buttons
   )
 
   private fun show(message: InAppMessage): Boolean = InAppRenderer.show(activity, message, handle, imageLoader)
@@ -190,7 +192,7 @@ class InAppRendererTest {
     show(message(layout = InAppLayout.BANNER_BOTTOM))
     assertEquals(
       Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
-      ShadowDialog.getLatestDialog()!!.window!!.attributes.gravity,
+      ShadowDialog.getLatestDialog()!!.window!!.attributes.gravity
     )
 
     show(message(layout = InAppLayout.FULLSCREEN))

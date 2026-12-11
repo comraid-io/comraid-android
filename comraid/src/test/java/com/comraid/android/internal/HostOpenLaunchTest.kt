@@ -11,7 +11,7 @@ class HostOpenLaunchTest {
       "cr_delivery_id" to "d1",
       "cr_attribution_token" to "tok",
       "cr_deep_link" to "myapp://orders/42",
-      "cr_title" to "Order ready",
+      "cr_title" to "Order ready"
     )
 
     val target = HostOpenLaunch.resolve(data)
@@ -26,7 +26,7 @@ class HostOpenLaunchTest {
   fun without_deep_link_still_targets_package_launcher() {
     val data = mapOf(
       "cr_delivery_id" to "d2",
-      "cr_attribution_token" to "tok2",
+      "cr_attribution_token" to "tok2"
     )
 
     val target = HostOpenLaunch.resolve(data)

@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:max-line-length")
+
 package com.comraid.android
 
 import com.comraid.android.internal.HttpRequest
@@ -5,6 +7,7 @@ import com.comraid.android.internal.HttpResponse
 import com.comraid.android.internal.HttpTransport
 import com.comraid.android.internal.InMemorySubscriptionStore
 import com.comraid.android.internal.TokenProvider
+import com.comraid.android.models.ComRaidException
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,11 +30,11 @@ class ComRaidIdentityTest {
     ComRaid.configureForTests(
       configuration = ComRaidConfiguration(
         appId = "cr_app_test",
-        smallIconResourceId = 1,
+        smallIconResourceId = 1
       ),
       transport = transport,
       tokenProvider = tokens,
-      subscriptionStore = store,
+      subscriptionStore = store
     )
   }
 
@@ -41,7 +44,7 @@ class ComRaidIdentityTest {
 
     transport.nextResponse = HttpResponse(
       statusCode = 200,
-      body = """{"subscription_id":"sub-1","contact_id":"c-1","external_user_id":"user_123","anonymous":false,"verified":false}""",
+      body = """{"subscription_id":"sub-1","contact_id":"c-1","external_user_id":"user_123","anonymous":false,"verified":false}"""
     )
 
     ComRaid.login("user_123")
@@ -61,7 +64,7 @@ class ComRaidIdentityTest {
     store.save(subscriptionId = "sub-1", credential = "cred-1")
     transport.nextResponse = HttpResponse(
       statusCode = 200,
-      body = """{"subscription_id":"sub-1","contact_id":"c-1","external_user_id":"user_123","anonymous":false,"verified":true}""",
+      body = """{"subscription_id":"sub-1","contact_id":"c-1","external_user_id":"user_123","anonymous":false,"verified":true}"""
     )
 
     ComRaid.login("user_123", jwt = "jwt-from-backend")
@@ -78,8 +81,8 @@ class ComRaidIdentityTest {
       HttpResponse(200, """{"subscription_id":"sub-1","active":false,"verified":false}"""),
       HttpResponse(
         201,
-        """{"subscription_id":"sub-new","subscription_credential":"cred-new","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}""",
-      ),
+        """{"subscription_id":"sub-new","subscription_credential":"cred-new","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}"""
+      )
     )
 
     ComRaid.logout()
@@ -100,7 +103,7 @@ class ComRaidIdentityTest {
     store.save(subscriptionId = "sub-1", credential = "cred-1")
     transport.nextResponse = HttpResponse(
       statusCode = 200,
-      body = """{"subscription_id":"sub-1","contact_id":"c-1","channel":"push","opted_out":true}""",
+      body = """{"subscription_id":"sub-1","contact_id":"c-1","channel":"push","opted_out":true}"""
     )
 
     ComRaid.optOut()
@@ -117,7 +120,7 @@ class ComRaidIdentityTest {
     store.save(subscriptionId = "sub-1", credential = "cred-1")
     transport.nextResponse = HttpResponse(
       statusCode = 200,
-      body = """{"subscription_id":"sub-1","contact_id":"c-1","channel":"push","opted_out":false}""",
+      body = """{"subscription_id":"sub-1","contact_id":"c-1","channel":"push","opted_out":false}"""
     )
 
     ComRaid.optIn()
@@ -135,9 +138,9 @@ class ComRaidIdentityTest {
       HttpResponse(200, """{"subscription_id":"sub-1","active":false,"verified":false}"""),
       HttpResponse(
         201,
-        """{"subscription_id":"sub-new","subscription_credential":"cred-new","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}""",
+        """{"subscription_id":"sub-new","subscription_credential":"cred-new","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}"""
       ),
-      HttpResponse(200, """{"subscription_id":"sub-new","contact_id":"c-anon","channel":"push","opted_out":true}"""),
+      HttpResponse(200, """{"subscription_id":"sub-new","contact_id":"c-anon","channel":"push","opted_out":true}""")
     )
 
     ComRaid.logout()
@@ -167,7 +170,7 @@ class ComRaidIdentityTest {
   fun register_posts_android_platform_and_stores_credential() {
     transport.nextResponse = HttpResponse(
       statusCode = 201,
-      body = """{"subscription_id":"sub-new","subscription_credential":"cred-new","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}""",
+      body = """{"subscription_id":"sub-new","subscription_credential":"cred-new","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}"""
     )
 
     ComRaid.registerBlocking()
@@ -188,7 +191,7 @@ class ComRaidIdentityTest {
     store.save(subscriptionId = "sub-1", credential = "cred-1")
     transport.nextResponse = HttpResponse(
       statusCode = 200,
-      body = """{"subscription_id":"sub-1","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}""",
+      body = """{"subscription_id":"sub-1","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}"""
     )
 
     ComRaid.registerBlocking()
@@ -205,7 +208,7 @@ class ComRaidIdentityTest {
     store.save(subscriptionId = "sub-1", credential = "cred-1")
     transport.nextResponse = HttpResponse(
       statusCode = 200,
-      body = """{"subscription_id":"sub-1","contact_id":"c-1","external_user_id":"user_123","anonymous":false,"verified":false}""",
+      body = """{"subscription_id":"sub-1","contact_id":"c-1","external_user_id":"user_123","anonymous":false,"verified":false}"""
     )
 
     ComRaid.login("user_123")
@@ -221,15 +224,15 @@ class ComRaidIdentityTest {
     ComRaid.configureForTests(
       configuration = ComRaidConfiguration(
         appId = "cr_app_test",
-        smallIconResourceId = 1,
+        smallIconResourceId = 1
       ),
       transport = transport,
       tokenProvider = tokens,
-      subscriptionStore = store,
+      subscriptionStore = store
     )
     transport.nextResponse = HttpResponse(
       statusCode = 200,
-      body = """{"contact_id":"c-1","external_user_id":"user_123","updated_attributes":["plan"]}""",
+      body = """{"contact_id":"c-1","external_user_id":"user_123","updated_attributes":["plan"]}"""
     )
 
     ComRaid.setAttributes(mapOf("plan" to "premium"))
@@ -243,7 +246,7 @@ class ComRaidIdentityTest {
     tokens.token = "fcm-token-2"
     transport.nextResponse = HttpResponse(
       statusCode = 200,
-      body = """{"subscription_id":"sub-1","anonymous":true,"platform":"android","provider":"fcm","verified":false,"token_version":2}""",
+      body = """{"subscription_id":"sub-1","anonymous":true,"platform":"android","provider":"fcm","verified":false,"token_version":2}"""
     )
 
     ComRaid.onPushTokenRefresh()
@@ -262,7 +265,7 @@ class ComRaidIdentityTest {
     tokens.token = "fcm-token-3"
     transport.nextResponse = HttpResponse(
       statusCode = 201,
-      body = """{"subscription_id":"sub-3","subscription_credential":"cred-3","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}""",
+      body = """{"subscription_id":"sub-3","subscription_credential":"cred-3","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}"""
     )
 
     ComRaid.onPushTokenRefresh()
@@ -279,7 +282,7 @@ class ComRaidIdentityTest {
         configuration = ComRaidConfiguration(appId = "  ", smallIconResourceId = 1),
         transport = transport,
         tokenProvider = tokens,
-        subscriptionStore = store,
+        subscriptionStore = store
       )
     }
   }
@@ -292,10 +295,10 @@ class ComRaidIdentityTest {
       HttpResponse(200, """{"subscription_id":"sub-1","active":false,"verified":false}"""),
       HttpResponse(
         201,
-        """{"subscription_id":"sub-new","subscription_credential":"cred-new","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}""",
+        """{"subscription_id":"sub-new","subscription_credential":"cred-new","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}"""
       ),
       HttpResponse(200, """{"subscription_id":"sub-new","contact_id":"c-anon","channel":"push","opted_out":true}"""),
-      HttpResponse(200, """{"subscription_id":"sub-new","contact_id":"c-anon","channel":"push","opted_out":false}"""),
+      HttpResponse(200, """{"subscription_id":"sub-new","contact_id":"c-anon","channel":"push","opted_out":false}""")
     )
 
     ComRaid.login("u")

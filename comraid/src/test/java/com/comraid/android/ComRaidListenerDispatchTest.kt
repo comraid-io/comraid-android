@@ -5,6 +5,7 @@ import com.comraid.android.internal.HttpResponse
 import com.comraid.android.internal.HttpTransport
 import com.comraid.android.internal.InMemorySubscriptionStore
 import com.comraid.android.internal.TokenProvider
+import com.comraid.android.listeners.RemoteMessageListener
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -18,11 +19,11 @@ class ComRaidListenerDispatchTest {
     ComRaid.configureForTests(
       configuration = ComRaidConfiguration(
         appId = "cr_app_test",
-        smallIconResourceId = 1,
+        smallIconResourceId = 1
       ),
       transport = UnusedTransport(),
       tokenProvider = FixedTokenProvider("token"),
-      subscriptionStore = InMemorySubscriptionStore(),
+      subscriptionStore = InMemorySubscriptionStore()
     )
   }
 
@@ -90,7 +91,7 @@ class ComRaidListenerDispatchTest {
     val event = ComRaid.handleNotificationOpen(
       sampleData("d-open"),
       actionId = "accept",
-      coldStart = false,
+      coldStart = false
     )
 
     assertEquals("accept", event.actionId)
@@ -117,7 +118,7 @@ class ComRaidListenerDispatchTest {
     val event = ComRaid.handleNotificationOpen(
       sampleData("d-cold"),
       actionId = null,
-      coldStart = true,
+      coldStart = true
     )
 
     assertEquals("d-cold", event.deliveryId)
@@ -129,7 +130,7 @@ class ComRaidListenerDispatchTest {
     "cr_delivery_id" to deliveryId,
     "cr_attribution_token" to "tok-$deliveryId",
     "cr_title" to "Hello",
-    "cr_body" to "World",
+    "cr_body" to "World"
   )
 
   private class RecordingListener : RemoteMessageListener {
@@ -140,8 +141,7 @@ class ComRaidListenerDispatchTest {
   }
 
   private class UnusedTransport : HttpTransport {
-    override fun execute(request: HttpRequest): HttpResponse =
-      HttpResponse(200, """{"ok":true}""")
+    override fun execute(request: HttpRequest): HttpResponse = HttpResponse(200, """{"ok":true}""")
   }
 
   private class FixedTokenProvider(private val token: String) : TokenProvider {

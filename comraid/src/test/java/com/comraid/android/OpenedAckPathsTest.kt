@@ -22,11 +22,11 @@ class OpenedAckPathsTest {
     ComRaid.configureForTests(
       configuration = ComRaidConfiguration(
         appId = "cr_app_test",
-        smallIconResourceId = 1,
+        smallIconResourceId = 1
       ),
       transport = transport,
       tokenProvider = FakeTokenProvider("fcm-token-1"),
-      subscriptionStore = InMemorySubscriptionStore(),
+      subscriptionStore = InMemorySubscriptionStore()
     )
   }
 
@@ -37,7 +37,7 @@ class OpenedAckPathsTest {
       "cr_delivery_id" to "d-cold",
       "cr_attribution_token" to "tok-cold",
       "cr_title" to "Hello",
-      "cr_body" to "World",
+      "cr_body" to "World"
     )
 
     val event = ComRaid.handleNotificationOpen(data, actionId = null, coldStart = true)
@@ -63,7 +63,7 @@ class OpenedAckPathsTest {
       "cr_delivery_id" to "d-link",
       "cr_attribution_token" to "tok-link",
       "cr_title" to "Order",
-      "cr_deep_link" to "myapp://orders/42",
+      "cr_deep_link" to "myapp://orders/42"
     )
     var opened: RemoteMessageEvent? = null
     ComRaid.addNotificationOpenedListener { opened = it }
@@ -81,7 +81,7 @@ class OpenedAckPathsTest {
     val data = mapOf(
       "cr_delivery_id" to "d-act",
       "cr_attribution_token" to "tok-act",
-      "cr_title" to "Rematch?",
+      "cr_title" to "Rematch?"
     )
 
     val event = ComRaid.handleNotificationOpen(data, actionId = "accept", coldStart = false)
@@ -94,6 +94,7 @@ class OpenedAckPathsTest {
 
   private class RecordingTransport : HttpTransport {
     val requests: MutableList<HttpRequest> = java.util.Collections.synchronizedList(mutableListOf())
+
     @Volatile var nextResponse: HttpResponse? = null
 
     fun awaitRequests(count: Int, timeoutMs: Long = 5_000): List<HttpRequest> {

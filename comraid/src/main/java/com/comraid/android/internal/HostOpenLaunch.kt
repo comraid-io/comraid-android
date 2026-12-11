@@ -10,6 +10,5 @@ internal object HostOpenLaunch {
     data class PackageLauncher(val extras: Map<String, String>) : Target()
   }
 
-  fun resolve(data: Map<String, String>): Target =
-    Target.PackageLauncher(extras = PushPayload.openIntentExtras(data))
+  fun resolve(data: Map<String, String>): Target = Target.PackageLauncher(extras = PushPayload.openIntentExtras(data))
 }

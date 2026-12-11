@@ -1,5 +1,6 @@
 package com.comraid.android.internal
 
+import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
@@ -7,15 +8,16 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import com.comraid.android.ComRaidConfiguration
-import com.comraid.android.ComRaidException
-import com.comraid.android.ComRaidScheduleRequest
-import com.comraid.android.ComRaidScheduleResult
-import com.comraid.android.FallbackPolicy
-import com.comraid.android.SchedulePrecision
+import com.comraid.android.models.ComRaidException
+import com.comraid.android.models.ComRaidScheduleRequest
+import com.comraid.android.models.ComRaidScheduleResult
+import com.comraid.android.models.FallbackPolicy
+import com.comraid.android.models.SchedulePrecision
 
 internal class ComraidScheduler(private val context: Context) : NotificationScheduler {
   private val alarmManager = context.getSystemService(AlarmManager::class.java)
 
+  @SuppressLint("MissingPermission") // exact alarms are guarded by canScheduleExactAlarms()
   override fun schedule(request: ComRaidScheduleRequest, configuration: ComRaidConfiguration): ComRaidScheduleResult {
     val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
     val appliedPrecision: SchedulePrecision
@@ -40,7 +42,7 @@ internal class ComraidScheduler(private val context: Context) : NotificationSche
       requestedPrecision = request.precision,
       appliedPrecision = appliedPrecision,
       triggerAtMillis = request.triggerAtMillis,
-      fallbackReason = fallbackReason,
+      fallbackReason = fallbackReason
     )
   }
 
@@ -49,7 +51,7 @@ internal class ComraidScheduler(private val context: Context) : NotificationSche
       context,
       requestCode(id),
       Intent(context, ComraidAlarmReceiver::class.java).setData(uri(id)),
-      PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+      PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
     ) ?: return
     alarmManager.cancel(intent)
     intent.cancel()
@@ -71,12 +73,11 @@ internal class ComraidScheduler(private val context: Context) : NotificationSche
       context,
       requestCode(notification.id),
       intent,
-      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
   }
 
-  private fun uri(id: String) =
-    Uri.Builder().scheme(SCHEME).authority("schedule").appendPath(id).build()
+  private fun uri(id: String) = Uri.Builder().scheme(SCHEME).authority("schedule").appendPath(id).build()
 
   private fun requestCode(id: String) = id.hashCode() and Int.MAX_VALUE
 

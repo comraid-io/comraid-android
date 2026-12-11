@@ -8,6 +8,10 @@ import com.comraid.android.internal.HttpResponse
 import com.comraid.android.internal.HttpTransport
 import com.comraid.android.internal.InMemorySubscriptionStore
 import com.comraid.android.internal.TokenProvider
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -17,10 +21,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Seam: public [ComRaid.requestPermission] callback.
@@ -49,7 +49,7 @@ class ComRaidPermissionCallbackTest {
       configuration = ComRaidConfiguration(appId = "cr_app_test", smallIconResourceId = 1),
       transport = transport,
       tokenProvider = TokenProvider { "fcm-token" },
-      subscriptionStore = store,
+      subscriptionStore = store
     )
 
     val callbackDone = CountDownLatch(1)
@@ -72,7 +72,7 @@ class ComRaidPermissionCallbackTest {
     }
     assertTrue(
       "onResult must run even when register fails after permission grant",
-      callbackDone.await(1, TimeUnit.SECONDS),
+      callbackDone.await(1, TimeUnit.SECONDS)
     )
     assertEquals(false, granted.get())
     assertEquals(Looper.getMainLooper().thread, callbackThread.get())
@@ -80,6 +80,7 @@ class ComRaidPermissionCallbackTest {
 
   private class RecordingTransport : HttpTransport {
     val requests: MutableList<HttpRequest> = java.util.Collections.synchronizedList(mutableListOf())
+
     @Volatile var nextResponse: HttpResponse? = null
 
     override fun execute(request: HttpRequest): HttpResponse {

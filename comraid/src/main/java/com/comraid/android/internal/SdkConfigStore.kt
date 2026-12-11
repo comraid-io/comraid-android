@@ -38,7 +38,7 @@ internal class SdkConfigStore(context: Context) {
       defaultChannelName = preferences.getString(KEY_CHANNEL_NAME, "General") ?: "General",
       smallIconResourceId = icon,
       displayForegroundNotifications = preferences.getBoolean(KEY_DISPLAY_FOREGROUND, true),
-      accentColor = if (preferences.contains(KEY_ACCENT_COLOR)) preferences.getInt(KEY_ACCENT_COLOR, 0) else null,
+      accentColor = if (preferences.contains(KEY_ACCENT_COLOR)) preferences.getInt(KEY_ACCENT_COLOR, 0) else null
     )
   }
 

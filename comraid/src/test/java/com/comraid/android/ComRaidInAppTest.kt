@@ -9,6 +9,11 @@ import com.comraid.android.internal.HttpResponse
 import com.comraid.android.internal.HttpTransport
 import com.comraid.android.internal.InMemorySubscriptionStore
 import com.comraid.android.internal.TokenProvider
+import com.comraid.android.listeners.InAppMessageHandle
+import com.comraid.android.listeners.InAppMessageListener
+import com.comraid.android.listeners.InAppMessagePresenter
+import com.comraid.android.models.InAppButton
+import com.comraid.android.models.InAppMessage
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,17 +33,20 @@ import org.robolectric.shadows.ShadowDialog
 class ComRaidInAppTest {
   private class FakeServer : HttpTransport {
     val requests: MutableList<HttpRequest> = java.util.Collections.synchronizedList(mutableListOf())
+
     @Volatile var inAppBody: String = EMPTY
 
     override fun execute(request: HttpRequest): HttpResponse {
       requests += request
       return when {
         request.method == "GET" && request.path.endsWith("/in-app-messages") -> HttpResponse(200, inAppBody)
+
         request.method == "POST" && request.path == "/mobile/subscriptions" ->
           HttpResponse(
             201,
-            """{"subscription_id":"sub-2","subscription_credential":"cred-2","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}""",
+            """{"subscription_id":"sub-2","subscription_credential":"cred-2","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}"""
           )
+
         else -> HttpResponse(200, "{}")
       }
     }
@@ -74,7 +82,7 @@ class ComRaidInAppTest {
       configuration = ComRaidConfiguration(appId = "cr_app_test", smallIconResourceId = 1),
       transport = server,
       tokenProvider = TokenProvider { "fcm" },
-      subscriptionStore = store,
+      subscriptionStore = store
     )
   }
 

@@ -8,7 +8,7 @@ internal object LiveUpdate {
   enum class Op(val wire: String) {
     START("start"),
     UPDATE("update"),
-    END("end"),
+    END("end")
   }
 
   data class Message(
@@ -19,7 +19,7 @@ internal object LiveUpdate {
     val body: String?,
     /** 0 to 100, or null when absent or not a whole number in range. */
     val progress: Int?,
-    val statusText: String?,
+    val statusText: String?
   )
 
   /** The live update in [data], or null for an ordinary message or a malformed live update. */
@@ -34,7 +34,7 @@ internal object LiveUpdate {
       title = data["cr_activity_title"]?.trim()?.takeIf { it.isNotEmpty() },
       body = data["cr_activity_body"]?.trim()?.takeIf { it.isNotEmpty() },
       progress = data["cr_activity_progress"]?.trim()?.takeIf { PROGRESS.matches(it) }?.toInt()?.takeIf { it in 0..100 },
-      statusText = data["cr_activity_status_text"]?.trim()?.takeIf { it.isNotEmpty() },
+      statusText = data["cr_activity_status_text"]?.trim()?.takeIf { it.isNotEmpty() }
     )
   }
 

@@ -5,10 +5,7 @@ import androidx.work.Worker
 import androidx.work.WorkerParameters
 
 /** WorkManager entry point for [LiveUpdateReports]. */
-internal class LiveUpdateReportWorker(
-  context: Context,
-  params: WorkerParameters,
-) : Worker(context, params) {
+internal class LiveUpdateReportWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
   override fun doWork(): Result {
     val activityId = inputData.getString(KEY_ACTIVITY_ID) ?: return Result.success()
     val reason = inputData.getString(KEY_REASON) ?: return Result.success()

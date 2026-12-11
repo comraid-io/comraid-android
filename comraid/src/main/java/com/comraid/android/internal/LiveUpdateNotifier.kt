@@ -1,6 +1,7 @@
 package com.comraid.android.internal
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
@@ -10,6 +11,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import com.comraid.android.ComRaidConfiguration
 
 /** Draws a Live activity as one ongoing notification per activity, updated in place. */
@@ -33,7 +35,7 @@ internal object LiveUpdateNotifier {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val manager = context.getSystemService(NotificationManager::class.java) ?: return
     manager.createNotificationChannel(
-      android.app.NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_LOW),
+      android.app.NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_LOW)
     )
   }
 
@@ -48,6 +50,7 @@ internal object LiveUpdateNotifier {
     return NotificationManagerCompat.from(context).areNotificationsEnabled()
   }
 
+  @SuppressLint("MissingPermission") // canPost() checks it
   fun showOngoing(context: Context, configuration: ComRaidConfiguration, message: LiveUpdate.Message) {
     val title = message.title ?: message.body ?: return
     if (!canPost(context)) return
@@ -72,6 +75,7 @@ internal object LiveUpdateNotifier {
   }
 
   /** The last state of an ended activity: a normal notification the user can clear, gone after 10 minutes. */
+  @SuppressLint("MissingPermission") // canPost() checks it
   fun showFinal(context: Context, configuration: ComRaidConfiguration, message: LiveUpdate.Message) {
     val title = message.title ?: message.body ?: return cancel(context, message.activityId)
     if (!canPost(context)) return
@@ -85,29 +89,28 @@ internal object LiveUpdateNotifier {
     NotificationManagerCompat.from(context).notify(message.activityId, NOTIFICATION_ID, builder.build())
   }
 
-  private fun dismissIntent(context: Context, activityId: String): PendingIntent =
-    PendingIntent.getBroadcast(
-      context,
-      activityId.hashCode() and Int.MAX_VALUE,
-      Intent(context, ComraidLiveUpdateReceiver::class.java)
-        .setAction(ACTION_DISMISSED)
-        // A PendingIntent's identity ignores extras: the id in the data keeps two activities' intents apart.
-        .setData(android.net.Uri.parse("comraid-live-update://activity/" + android.net.Uri.encode(activityId)))
-        .putExtra(ComraidLiveUpdateReceiver.EXTRA_ACTIVITY_ID, activityId),
-      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
+  private fun dismissIntent(context: Context, activityId: String): PendingIntent = PendingIntent.getBroadcast(
+    context,
+    activityId.hashCode() and Int.MAX_VALUE,
+    Intent(context, ComraidLiveUpdateReceiver::class.java)
+      .setAction(ACTION_DISMISSED)
+      // A PendingIntent's identity ignores extras: the id in the data keeps two activities' intents apart.
+      .setData(("comraid-live-update://activity/" + android.net.Uri.encode(activityId)).toUri())
+      .putExtra(ComraidLiveUpdateReceiver.EXTRA_ACTIVITY_ID, activityId),
+    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+  )
 
   /** Live activities showing right now: ongoing live updates only (a finished one is not running). */
-  fun active(context: Context): List<com.comraid.android.ComRaidLiveActivity> {
+  fun active(context: Context): List<com.comraid.android.models.ComRaidLiveActivity> {
     val manager = context.getSystemService(NotificationManager::class.java) ?: return emptyList()
     return runCatching {
       manager.activeNotifications.mapNotNull { sbn ->
         val id = sbn.tag ?: return@mapNotNull null
         if (sbn.id != NOTIFICATION_ID) return@mapNotNull null
         if (sbn.notification.flags and android.app.Notification.FLAG_ONGOING_EVENT == 0) return@mapNotNull null
-        com.comraid.android.ComRaidLiveActivity(
+        com.comraid.android.models.ComRaidLiveActivity(
           id = id,
-          type = sbn.notification.extras.getString(EXTRA_ACTIVITY_TYPE).orEmpty(),
+          type = sbn.notification.extras.getString(EXTRA_ACTIVITY_TYPE).orEmpty()
         )
       }
     }.getOrDefault(emptyList())
@@ -121,7 +124,7 @@ internal object LiveUpdateNotifier {
     context: Context,
     configuration: ComRaidConfiguration,
     message: LiveUpdate.Message,
-    title: String,
+    title: String
   ): NotificationCompat.Builder {
     val builder = NotificationCompat.Builder(context, CHANNEL_ID)
       .setSmallIcon(configuration.smallIconResourceId)
@@ -135,8 +138,8 @@ internal object LiveUpdateNotifier {
           context,
           message.activityId.hashCode() and Int.MAX_VALUE,
           launch,
-          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        ),
+          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
       )
     }
     return builder

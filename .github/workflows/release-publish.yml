@@ -19,10 +19,15 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Unit tests
-        run: ./gradlew :comraid:testDebugUnitTest --no-configuration-cache
+        run: ./gradlew :comraid:testDebugUnitTest :comraid:apiCheck --no-configuration-cache
+      - name: Format and lint
+        run: ./gradlew spotlessCheck :comraid:lintDebug --no-configuration-cache
+      # Catches what the library build cannot: version clashes that only appear when an app uses the SDK.
+      - name: Build the example app
+        run: ./gradlew :example:assembleDebug --no-configuration-cache
 
   dry-run:
-    name: Maven Central dry-run
+    name: Publish dry-run
     runs-on: ubuntu-latest
     needs: unit-tests
     steps:
@@ -31,7 +36,5 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install gnupg (signed dry-run)
-        run: sudo apt-get update && sudo apt-get install -y gnupg
       - name: Publish dry-run
-        run: ./scripts/maven-central-dry-run.sh
+        run: ./scripts/publish-dry-run.sh

@@ -35,8 +35,8 @@ class FcmReceiveLiveUpdateTest {
       ComRaidConfiguration(
         appId = "cr_app_test",
         apiBaseUrl = "https://api.example.com",
-        smallIconResourceId = android.R.drawable.sym_def_app_icon,
-      ),
+        smallIconResourceId = android.R.drawable.sym_def_app_icon
+      )
     )
   }
 
@@ -47,7 +47,7 @@ class FcmReceiveLiveUpdateTest {
       notificationTitle = null,
       notificationBody = null,
       hasFcmNotificationBlock = false,
-      appInForeground = false,
+      appInForeground = false
     )
   }
 
@@ -67,8 +67,8 @@ class FcmReceiveLiveUpdateTest {
         // The server also marks it data-only, so older SDKs ignore it.
         "cr_data_only" to "true",
         "cr_title" to "On the way",
-        "cr_body" to "7 min",
-      ),
+        "cr_body" to "7 min"
+      )
     )
 
     assertEquals(1, shadowOf(manager).allNotifications.size)

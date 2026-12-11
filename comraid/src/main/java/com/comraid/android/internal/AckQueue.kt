@@ -1,15 +1,21 @@
 package com.comraid.android.internal
 
-import org.json.JSONArray
-import org.json.JSONObject
+import com.comraid.android.internal.diagnostics.CorruptionReporter
+import com.comraid.android.internal.diagnostics.DiagnosticsReporter
+import com.comraid.android.internal.diagnostics.ErrorClassifier
+import com.comraid.android.internal.diagnostics.Operations
+import com.comraid.android.internal.diagnostics.failure
 import kotlin.math.min
 import kotlin.math.pow
+import org.json.JSONArray
+import org.json.JSONObject
 
 internal enum class AckKind(val wire: String) {
   DELIVERED("delivered"),
   OPENED("opened"),
+
   /** In-app messages only: the user dismissed the message. */
-  DISMISSED("dismissed"),
+  DISMISSED("dismissed")
   ;
 
   companion object {
@@ -25,6 +31,9 @@ internal data class QueuedAck(
   val enqueuedAt: Long,
   val attempts: Int = 0,
   val nextAttemptAt: Long,
+  /** Error class / status of the last failed send, kept only so an ACK that finally expires can be classified. */
+  val lastErrorClass: String? = null,
+  val lastHttpStatus: Int? = null
 )
 
 /**
@@ -44,18 +53,16 @@ internal class AckQueue(
   private val maxAgeMs: Long = DEFAULT_MAX_AGE_MS,
   private val maxFlush: Int = DEFAULT_MAX_FLUSH,
   private val flushScheduler: AckFlushScheduler? = null,
+  private val reporter: DiagnosticsReporter = DiagnosticsReporter.NONE
 ) {
+  private val corruption = CorruptionReporter(reporter)
   private val baseUrl = apiBaseUrl.trimEnd('/')
 
   fun storageKey(): String = "comraid:$baseUrl:ack-queue"
 
   fun sentStorageKey(): String = "comraid:$baseUrl:ack-sent"
 
-  fun enqueueFromPayload(
-    kind: AckKind,
-    data: Map<String, String>?,
-    actionId: String? = null,
-  ): Boolean {
+  fun enqueueFromPayload(kind: AckKind, data: Map<String, String>?, actionId: String? = null): Boolean {
     val attribution = PushPayload.attribution(data) ?: return false
     enqueue(
       QueuedAck(
@@ -65,8 +72,8 @@ internal class AckQueue(
         actionId = actionId?.takeIf { it.isNotBlank() },
         enqueuedAt = clock(),
         attempts = 0,
-        nextAttemptAt = clock(),
-      ),
+        nextAttemptAt = clock()
+      )
     )
     return true
   }
@@ -86,6 +93,12 @@ internal class AckQueue(
    */
   fun flushAsync() {
     flushExecutor.execute { runCatching { flush() } }
+  }
+
+  /** True when unsent ACKs remain durable (ready or backed off, within max age). */
+  fun hasPending(): Boolean = synchronized(flushLock) {
+    val now = clock()
+    load().any { now - it.enqueuedAt <= maxAgeMs }
   }
 
   /**
@@ -112,13 +125,11 @@ internal class AckQueue(
     pruneSentLocked(now)
     if (wasSentRecentlyLocked(event, now)) return false
 
-    var items = load().filter { now - it.enqueuedAt <= maxAgeMs }
+    var items = dropExpired(load(), now)
     val key = eventKey(event)
     items = items.filter { eventKey(it) != key }
     items = items + event
-    while (items.size > maxSize) {
-      items = items.drop(1)
-    }
+    items = dropOverflow(items)
     save(items)
     return true
   }
@@ -128,9 +139,12 @@ internal class AckQueue(
     synchronized(flushLock) {
       val now = clock()
       pruneSentLocked(now)
-      val items = load().filter { now - it.enqueuedAt <= maxAgeMs }
+      val loaded = load()
+      val items = loaded.filter { now - it.enqueuedAt <= maxAgeMs }
       ready = items.filter { it.nextAttemptAt <= now }.take(maxFlush)
       if (ready.isEmpty()) {
+        // Saving drops the expired ACKs for good: that is their final outcome.
+        reportExpired(loaded, now)
         save(items)
         return
       }
@@ -143,12 +157,30 @@ internal class AckQueue(
     val finished = mutableListOf<QueuedAck>()
     for (event in ready) {
       when (val result = send(event)) {
-        SendResult.SUCCESS, SendResult.DROP -> finished += event
+        // The ACK reached a final state: report it once. A retryable failure stays queued and is not an outcome.
+        SendResult.SUCCESS -> {
+          finished += event
+          reporter.success(Operations.ACK_SEND)
+        }
+
+        is SendResult.DROP -> {
+          finished += event
+          reporter.failure(Operations.ACK_SEND, result.outcome)
+        }
+
         is SendResult.RETRY -> {
           val attempts = event.attempts + 1
           val nextAt = result.nextAttemptAt
             ?: (clock() + min(60_000L, (1000.0 * 2.0.pow(min(attempts, 5))).toLong()))
-          retries += event.copy(attempts = attempts, nextAttemptAt = nextAt)
+          com.comraid.android.internal.diagnostics.DiagnosticsLog.debug(
+            "ack_send retry later attempts=$attempts status=${result.outcome.httpStatus} errorClass=${result.outcome.errorClass}"
+          )
+          retries += event.copy(
+            attempts = attempts,
+            nextAttemptAt = nextAt,
+            lastErrorClass = result.outcome.errorClass,
+            lastHttpStatus = result.outcome.httpStatus
+          )
         }
       }
     }
@@ -162,7 +194,7 @@ internal class AckQueue(
       }
       val finishedKeys = finished.map { eventKey(it) }.toSet()
 
-      var items = load().filter { now - it.enqueuedAt <= maxAgeMs }
+      var items = dropExpired(load(), now)
       // Drop only items this flush finished; leave concurrent enqueues and unfinished claims.
       items = items.filter { eventKey(it) !in finishedKeys }
       for (retry in retries) {
@@ -170,11 +202,29 @@ internal class AckQueue(
         if (wasSentRecentlyLocked(retry, now)) continue
         items = items.filter { eventKey(it) != key } + retry
       }
-      while (items.size > maxSize) {
-        items = items.drop(1)
-      }
+      items = dropOverflow(items)
       save(items)
     }
+  }
+
+  /** Expired ACKs leave the queue for good: that is their final (failed) outcome. */
+  private fun dropExpired(items: List<QueuedAck>, now: Long): List<QueuedAck> {
+    reportExpired(items, now)
+    return items.filter { now - it.enqueuedAt <= maxAgeMs }
+  }
+
+  private fun reportExpired(items: List<QueuedAck>, now: Long) {
+    items.filter { now - it.enqueuedAt > maxAgeMs }.forEach {
+      reporter.failure(Operations.ACK_SEND, it.lastErrorClass ?: ErrorClassifier.TIMEOUT, it.lastHttpStatus)
+    }
+  }
+
+  /** Over capacity the oldest ACKs are dropped for good: a final failed outcome each. */
+  private fun dropOverflow(items: List<QueuedAck>): List<QueuedAck> {
+    if (items.size <= maxSize) return items
+    val dropped = items.size - maxSize
+    repeat(dropped) { reporter.failure(Operations.ACK_SEND, ErrorClassifier.STORAGE) }
+    return items.drop(dropped)
   }
 
   private fun send(event: QueuedAck): SendResult {
@@ -183,34 +233,24 @@ internal class AckQueue(
     if (event.kind == AckKind.OPENED && !event.actionId.isNullOrBlank()) {
       body.put("action_id", event.actionId)
     }
-    return try {
-      val response = transport.execute(
-        HttpRequest(
-          method = "POST",
-          path = path,
-          headers = emptyMap(),
-          body = body.toString(),
-        ),
+    val outcome = try {
+      HttpOutcome.fromResponse(
+        transport.execute(
+          HttpRequest(
+            method = "POST",
+            path = path,
+            headers = SdkHeaders.identification(),
+            body = body.toString()
+          )
+        )
       )
-      when {
-        response.statusCode in 200..299 -> SendResult.SUCCESS
-        response.statusCode == 429 || response.statusCode >= 500 -> {
-          val retryAfter = response.headers.entries
-            .firstOrNull { it.key.equals("Retry-After", ignoreCase = true) }
-            ?.value
-            ?.trim()
-          val next = if (retryAfter != null && retryAfter.all { it.isDigit() }) {
-            clock() + retryAfter.toLong() * 1000L
-          } else {
-            null
-          }
-          SendResult.RETRY(next)
-        }
-        response.statusCode in 400..499 -> SendResult.DROP
-        else -> SendResult.RETRY(null)
-      }
-    } catch (_: Exception) {
-      SendResult.RETRY(null)
+    } catch (e: Exception) {
+      HttpOutcome.fromException(e)
+    }
+    return when {
+      outcome.success -> SendResult.SUCCESS
+      outcome.retryable -> SendResult.RETRY(outcome.retryAfterMs?.let { clock() + it }, outcome)
+      else -> SendResult.DROP(outcome)
     }
   }
 
@@ -233,11 +273,15 @@ internal class AckQueue(
               enqueuedAt = obj.optLong("enqueuedAt"),
               attempts = obj.optInt("attempts"),
               nextAttemptAt = obj.optLong("nextAttemptAt"),
-            ),
+              lastErrorClass = obj.optString("lastErrorClass").takeIf { it.isNotBlank() },
+              lastHttpStatus = if (obj.has("lastHttpStatus")) obj.optInt("lastHttpStatus") else null
+            )
           )
         }
       }
     } catch (_: Exception) {
+      // Unreadable queue: it is discarded (the next save rewrites it).
+      corruption.parseFallback(raw)
       emptyList()
     }
   }
@@ -255,6 +299,8 @@ internal class AckQueue(
       if (event.actionId != null) {
         obj.put("actionId", event.actionId)
       }
+      if (event.lastErrorClass != null) obj.put("lastErrorClass", event.lastErrorClass)
+      if (event.lastHttpStatus != null) obj.put("lastHttpStatus", event.lastHttpStatus)
       array.put(obj)
     }
     store.set(storageKey(), array.toString())
@@ -272,6 +318,7 @@ internal class AckQueue(
       }
       out
     } catch (_: Exception) {
+      corruption.parseFallback(raw)
       mutableMapOf()
     }
   }
@@ -305,8 +352,8 @@ internal class AckQueue(
 
   private sealed class SendResult {
     data object SUCCESS : SendResult()
-    data object DROP : SendResult()
-    data class RETRY(val nextAttemptAt: Long?) : SendResult()
+    data class DROP(val outcome: HttpOutcome) : SendResult()
+    data class RETRY(val nextAttemptAt: Long?, val outcome: HttpOutcome) : SendResult()
   }
 
   private companion object {
@@ -316,6 +363,7 @@ internal class AckQueue(
 
     // Process-wide: every AckQueue instance shares one store, so flushes must not overlap.
     val flushLock = Any()
+
     @Volatile
     var flushInFlight = false
     val flushExecutor: java.util.concurrent.Executor =
