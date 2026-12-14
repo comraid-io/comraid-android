@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -153,8 +154,17 @@ internal object LocalNotifications {
       .setContentText(notification.body)
       .setAutoCancel(true)
       .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-      .setContentIntent(contentIntent(context, notification, tracked = shown != null))
+      .setContentIntent(
+        shown?.remoteData?.let {
+          remoteContentIntent(context, id, it)
+        } ?: contentIntent(context, notification, tracked = shown != null)
+      )
     if (silent) builder.setSilent(true)
+    shown?.remoteData?.let { data ->
+      // A pushed countdown keeps its push identity: removable by Delivery, with its action buttons.
+      builder.addExtras(Bundle().apply { putString(RemoteNotificationDisplay.EXTRA_DELIVERY_ID, id) })
+      RemoteNotificationDisplay.addActions(context, builder, data, notification.pinned, id, COUNTDOWN_ID)
+    }
     val sideEndsAt = shown?.takeIf { it.countdownStyle == CountdownStyle.RIGHT_SIDE }?.countdownEndsAt
     // A finished countdown waits for the user, unless it is pinned and so still has a time limit.
     val expiresAt = shown?.expiresAt?.takeUnless { it == NO_LIMIT }
@@ -165,23 +175,32 @@ internal object LocalNotifications {
         SideCountdownLayout.apply(context, builder, notification, sideEndsAt, shown.finished, now)
       }
       // A swipe must forget it, so that a reboot does not bring it back.
-      builder.setDeleteIntent(
-        PendingIntent.getBroadcast(
-          context,
-          0,
-          Intent(context, ComraidNotificationStateReceiver::class.java)
-            .setAction(ComraidNotificationStateReceiver.ACTION_DISMISSED)
-            .setData(uri("dismissed", id))
-            .putExtra(ComraidScheduler.EXTRA_ID, id),
-          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-      )
+      builder.setDeleteIntent(dismissIntent(context, id))
       ShownStore(context).put(shown)
     }
     val notificationId = if (shown?.countdownEndsAt != null) COUNTDOWN_ID else DUE_ID
     NotificationManagerCompat.from(context).notify(id, notificationId, builder.build())
     NotificationOptions.armExpiry(context, id, notificationId, expiresAt)
   }
+
+  /** Swiping the notification, or its time limit passing, tells the receiver. */
+  fun dismissIntent(context: Context, id: String): PendingIntent = PendingIntent.getBroadcast(
+    context,
+    0,
+    Intent(context, ComraidNotificationStateReceiver::class.java)
+      .setAction(ComraidNotificationStateReceiver.ACTION_DISMISSED)
+      .setData(uri("dismissed", id))
+      .putExtra(ComraidScheduler.EXTRA_ID, id),
+    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+  )
+
+  /** The tap of a pushed countdown opens the app like any other push (opened ACK, deep link). */
+  private fun remoteContentIntent(context: Context, id: String, data: Map<String, String>): PendingIntent = PendingIntent.getActivity(
+    context,
+    id.hashCode() and Int.MAX_VALUE,
+    ComraidNotificationOpenActivity.contentIntent(context, data),
+    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+  )
 
   private fun contentIntent(context: Context, notification: ComRaidNotification, tracked: Boolean): PendingIntent? {
     val id = notification.id
