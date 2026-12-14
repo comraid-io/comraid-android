@@ -1,5 +1,6 @@
 package com.comraid.android.internal
 
+import com.comraid.android.models.CountdownStyle
 import java.net.URI
 import org.json.JSONArray
 import org.json.JSONObject
@@ -20,6 +21,8 @@ internal data class PushDisplay(
   val threadId: String? = null,
   val highPriority: Boolean = true,
   val countdownEndsAt: Long? = null,
+  /** Where the countdown is drawn; `top` unless the push says `cr_countdown_style: right_side`. */
+  val countdownStyle: CountdownStyle = CountdownStyle.TOP,
   val pinnedUntil: Long? = null
 ) {
   /** `"high"` or `"normal"` for receive-event parity (ADR 0012). */
@@ -46,6 +49,7 @@ internal object PushPayload {
     "cr_thread_id",
     "cr_priority",
     "cr_countdown_ends_at",
+    "cr_countdown_style",
     "cr_pinned_until",
     // Live activity keys (read by LiveUpdate, never shown as sender data).
     "cr_activity_id",
@@ -96,9 +100,14 @@ internal object PushPayload {
       threadId = data["cr_thread_id"]?.trim()?.takeIf { it.isNotEmpty() },
       highPriority = data["cr_priority"]?.trim()?.lowercase() != "normal",
       countdownEndsAt = epochMillis(data["cr_countdown_ends_at"]),
+      countdownStyle = countdownStyle(data["cr_countdown_style"]),
       pinnedUntil = epochMillis(data["cr_pinned_until"])
     )
   }
+
+  /** An unknown or missing value is `top`, so a newer server never breaks an older app. */
+  private fun countdownStyle(raw: String?): CountdownStyle =
+    if (raw?.trim()?.lowercase() == "right_side") CountdownStyle.RIGHT_SIDE else CountdownStyle.TOP
 
   private fun epochMillis(raw: String?): Long? = raw?.trim()?.toLongOrNull()?.takeIf { it > 0 }
 

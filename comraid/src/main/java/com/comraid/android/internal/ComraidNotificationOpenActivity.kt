@@ -32,6 +32,8 @@ public class ComraidNotificationOpenActivity : Activity() {
     val actionId = intent.getStringExtra(EXTRA_ACTION_ID)?.takeIf { it.isNotBlank() }
     // Prefer the configured runtime queue; ackContext covers opens before configure().
     ComRaid.handleNotificationOpen(data, actionId, coldStart = false, ackContext = this)
+    // A pushed right-side countdown is tracked so it can rest at 00:00; a tap forgets it.
+    data["cr_delivery_id"]?.let { ShownStore(this).remove(it) }
     if (intent.hasExtra(EXTRA_REMOVE_ID)) {
       NotificationOptions.cancel(this, intent.getStringExtra(EXTRA_REMOVE_TAG), intent.getIntExtra(EXTRA_REMOVE_ID, 0))
     }

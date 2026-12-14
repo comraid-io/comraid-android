@@ -17,13 +17,15 @@ import androidx.core.content.ContextCompat
 import com.comraid.android.ComRaidConfiguration
 import com.comraid.android.internal.diagnostics.Diag
 import com.comraid.android.internal.diagnostics.Operations
+import com.comraid.android.models.ComRaidNotification
+import com.comraid.android.models.CountdownStyle
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
 
 internal object RemoteNotificationDisplay {
-  private const val EXTRA_DELIVERY_ID = "comraid.deliveryId"
+  internal const val EXTRA_DELIVERY_ID = "comraid.deliveryId"
   private const val IMAGE_TIMEOUT_MS = 10_000
   private const val IMAGE_MAX_BYTES = 5 * 1024 * 1024
   private const val IMAGE_MAX_EDGE_PX = 1440
@@ -87,7 +89,9 @@ internal object RemoteNotificationDisplay {
       NotificationChannels.rawSoundUri(context, display.sound)?.let { builder.setSound(it) }
     }
 
-    val image = display.imageUrl?.let { loadImage(it) }
+    // A right-side countdown owns the whole content area, so it has no room for a picture.
+    val sideEndsAt = display.countdownEndsAt?.takeIf { display.countdownStyle == CountdownStyle.RIGHT_SIDE }
+    val image = if (sideEndsAt == null) display.imageUrl?.let { loadImage(it) } else null
     if (image != null) {
       builder
         .setLargeIcon(image)
@@ -97,7 +101,7 @@ internal object RemoteNotificationDisplay {
             .bigLargeIcon(null as Bitmap?)
             .setSummaryText(body)
         )
-    } else if (body.isNotBlank()) {
+    } else if (body.isNotBlank() && sideEndsAt == null) {
       builder.setStyle(NotificationCompat.BigTextStyle().bigText(body))
     }
 
@@ -106,21 +110,7 @@ internal object RemoteNotificationDisplay {
     }
     val pinned = display.pinnedUntil != null && display.pinnedUntil > System.currentTimeMillis()
 
-    PushPayload.actions(data).forEach { action ->
-      val actionIntent = PendingIntent.getActivity(
-        context,
-        (deliveryId + action.id).hashCode() and Int.MAX_VALUE,
-        ComraidNotificationOpenActivity.contentIntent(context, data, actionId = action.id).apply {
-          // Android only auto-cancels on a body tap; a Pinned one must also go on a button tap.
-          if (pinned) {
-            putExtra(ComraidNotificationOpenActivity.EXTRA_REMOVE_ID, postId)
-            putExtra(ComraidNotificationOpenActivity.EXTRA_REMOVE_TAG, postTag)
-          }
-        },
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-      )
-      builder.addAction(actionIconResId(context, action.icon), action.text, actionIntent)
-    }
+    addActions(context, builder, data, pinned, postTag, postId)
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
       ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -133,15 +123,60 @@ internal object RemoteNotificationDisplay {
     if (display.countdownEndsAt != null && display.countdownEndsAt <= now) return
     // The countdown end replaces the pinned limit.
     val expiresAt = display.countdownEndsAt ?: display.pinnedUntil?.takeIf { it > now }
-    NotificationOptions.apply(builder, pinned, display.countdownEndsAt, expiresAt, now)
+    // The header chronometer belongs to the top style; the side style draws its own timer.
+    NotificationOptions.apply(builder, pinned, display.countdownEndsAt.takeIf { sideEndsAt == null }, expiresAt, now)
+    if (sideEndsAt != null) {
+      // Tracked like a timer's countdown: at zero the system removes it and the receiver redraws it at 00:00.
+      val tracked = ComRaidNotification(id = deliveryId, title = title, body = body, channelId = channelId, pinned = pinned)
+      SideCountdownLayout.apply(context, builder, tracked, sideEndsAt, finished = false, now = now)
+      builder.setDeleteIntent(LocalNotifications.dismissIntent(context, deliveryId))
+      ShownStore(context).put(
+        ShownNotification(
+          tracked,
+          countdownEndsAt = sideEndsAt,
+          expiresAt = sideEndsAt,
+          countdownStyle = CountdownStyle.RIGHT_SIDE,
+          remoteData = data
+        )
+      )
+    }
     NotificationManagerCompat.from(context).notify(postTag, postId, builder.build())
     NotificationOptions.armExpiry(context, postTag, postId, expiresAt)
     // Posted: that is the outcome (a missing permission or an empty title is not a failure of the SDK).
     Diag.forContext(context).success(Operations.PUSH_DISPLAY)
   }
 
+  /** Adds the push's action buttons. A pinned notification must also go on a button tap. */
+  fun addActions(
+    context: Context,
+    builder: NotificationCompat.Builder,
+    data: Map<String, String>,
+    pinned: Boolean,
+    removeTag: String?,
+    removeId: Int
+  ) {
+    val deliveryId = data["cr_delivery_id"] ?: "comraid-remote"
+    PushPayload.actions(data).forEach { action ->
+      val actionIntent = PendingIntent.getActivity(
+        context,
+        (deliveryId + action.id).hashCode() and Int.MAX_VALUE,
+        ComraidNotificationOpenActivity.contentIntent(context, data, actionId = action.id).apply {
+          // Android only auto-cancels on a body tap; a Pinned one must also go on a button tap.
+          if (pinned) {
+            putExtra(ComraidNotificationOpenActivity.EXTRA_REMOVE_ID, removeId)
+            putExtra(ComraidNotificationOpenActivity.EXTRA_REMOVE_TAG, removeTag)
+          }
+        },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+      )
+      builder.addAction(actionIconResId(context, action.icon), action.text, actionIntent)
+    }
+  }
+
   /** Removes the shown push of a Delivery. Does nothing when it is not on screen. */
   fun remove(context: Context, deliveryId: String) {
+    // A pushed right-side countdown is tracked, and may be showing its resting 00:00 form.
+    if (ShownStore(context).get(deliveryId)?.remoteData != null) LocalNotifications.remove(context, deliveryId)
     val manager = context.getSystemService(NotificationManager::class.java) ?: return
     manager.activeNotifications
       .filter { it.notification.extras.getString(EXTRA_DELIVERY_ID) == deliveryId }
