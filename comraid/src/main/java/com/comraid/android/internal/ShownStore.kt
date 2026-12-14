@@ -17,7 +17,9 @@ internal data class ShownNotification(
   val expiresAt: Long,
   val countdownStyle: CountdownStyle = CountdownStyle.TOP,
   /** A right-side countdown that has reached zero and is waiting to be dismissed. */
-  val finished: Boolean = false
+  val finished: Boolean = false,
+  /** The push's payload when this is a pushed countdown, so a tap still counts as a push open. */
+  val remoteData: Map<String, String>? = null
 )
 
 internal class ShownStore(private val blob: JsonBlobStore, reporter: DiagnosticsReporter = DiagnosticsReporter.NONE) {
@@ -66,6 +68,7 @@ internal class ShownStore(private val blob: JsonBlobStore, reporter: Diagnostics
     put("expiresAt", shown.expiresAt)
     put("countdownStyle", shown.countdownStyle.name)
     put("finished", shown.finished)
+    put("remoteData", shown.remoteData?.let { JSONObject(it) } ?: JSONObject.NULL)
   }
 
   private fun decode(value: JSONObject): ShownNotification {
@@ -83,7 +86,8 @@ internal class ShownStore(private val blob: JsonBlobStore, reporter: Diagnostics
       countdownEndsAt = if (value.isNull("countdownEndsAt")) null else value.getLong("countdownEndsAt"),
       expiresAt = value.getLong("expiresAt"),
       countdownStyle = CountdownStyle.valueOf(value.optString("countdownStyle", CountdownStyle.TOP.name)),
-      finished = value.optBoolean("finished", false)
+      finished = value.optBoolean("finished", false),
+      remoteData = value.optJSONObject("remoteData")?.let { remote -> buildMap { remote.keys().forEach { put(it, remote.getString(it)) } } }
     )
   }
 

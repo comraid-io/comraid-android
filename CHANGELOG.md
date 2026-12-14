@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Pushed countdowns can use the right-side style.** A push with `cr_countdown_style: right_side` (sent from the Dashboard or API as `content.push.countdown.style`) draws the timer to the right of the title and body and leaves it at `00:00` until it is tapped or swiped away. A pinned one keeps its time limit after zero. The image is not shown with this style. An unknown or missing style is `top`, as before.
+- A tap on a pushed right-side countdown is still a push open: the opened report, deep link and action buttons all work, also after the notification has rested at zero or after a reboot.
+
+### Known limitation
+
+- `ComRaid.presentNotification` rebuilds a push from `RemoteMessageEvent`, which does not carry the style, so a Data-only push drawn that way uses the `top` style. Pushes shown by the SDK itself are not affected.
+
 ## 0.2.0
 
 ### Breaking changes
