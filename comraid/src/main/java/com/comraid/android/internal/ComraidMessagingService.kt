@@ -27,6 +27,15 @@ public open class ComraidMessagingService : FirebaseMessagingService() {
     )
   }
 
+  /**
+   * FCM threw away messages that were waiting for this phone: more than 100 were pending, or the
+   * phone had not connected for over a month. Their notifications will never arrive, so record it:
+   * those pushes stay Unconfirmed in the dashboard, and this says why.
+   */
+  override fun onDeletedMessages() {
+    FcmReceive.messagesDeleted(this)
+  }
+
   override fun onMessageReceived(message: RemoteMessage) {
     FcmReceive.handle(
       context = this,

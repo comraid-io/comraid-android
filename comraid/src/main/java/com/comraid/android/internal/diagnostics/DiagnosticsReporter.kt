@@ -12,6 +12,7 @@ internal object Operations {
   const val TOKEN_REFRESH = "token_refresh"
   const val PUSH_RECEIVE = "push_receive"
   const val PUSH_DISPLAY = "push_display"
+  const val PUSH_DELETED = "push_deleted"
   const val ACK_SEND = "ack_send"
   const val IN_APP_FETCH = "in_app_fetch"
   const val LOCAL_RESTORE = "local_restore"
