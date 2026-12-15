@@ -17,6 +17,14 @@ internal object Operations {
   const val IN_APP_FETCH = "in_app_fetch"
   const val LOCAL_RESTORE = "local_restore"
   const val STORAGE_RECOVERY = "storage_recovery"
+
+  /** Entry points the system calls into. An unexpected error there is reported and swallowed. */
+  const val ENTRY_MESSAGE = "entry_message"
+  const val ENTRY_TOKEN = "entry_token"
+  const val ENTRY_BOOT = "entry_boot"
+  const val ENTRY_ALARM = "entry_alarm"
+  const val ENTRY_DISMISS = "entry_dismiss"
+  const val ENTRY_OPEN = "entry_open"
 }
 
 /**
