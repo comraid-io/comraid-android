@@ -632,7 +632,7 @@ Releases are served by [JitPack](https://jitpack.io/#comraid-io/comraid-android)
 maven("https://jitpack.io")
 
 // app/build.gradle.kts, inside dependencies
-implementation("com.github.comraid-io:comraid-android:v0.2.3")
+implementation("com.github.comraid-io:comraid-android:v0.2.4")
 ```
 
 Local dry-run of the published artifacts:
