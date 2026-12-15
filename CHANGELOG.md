@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.4
+
+### Added
+
+- **`requestPermission(onResult)` without an Activity.** Call it at app start: if no screen is showing yet, the SDK waits and asks for notification permission as soon as one appears, so the prompt is not lost.
+
+### Fixed
+
+- **Two permission requests at once no longer lose a callback.** A second `requestPermission` while the system prompt is open used to replace the first callback, which then never fired. Now they share the one prompt and every caller gets the answer.
+
 ## 0.2.3
 
 - Version aligned with `@comraid/react-native` 0.2.3 and the iOS SDK 0.2.3. No SDK code changes since 0.2.2.
