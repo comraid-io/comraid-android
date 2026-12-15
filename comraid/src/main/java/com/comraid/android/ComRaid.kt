@@ -271,7 +271,14 @@ public object ComRaid {
    * The push token from Firebase (FCM), not a ComRaid Subscription id. Waits for Firebase for up to
    * 30 seconds: never call it on the main thread.
    */
-  public fun getToken(): String = requireRuntime().tokenProvider.currentToken()
+  public fun getToken(): String {
+    if (SdkExecutors.isMainThread()) {
+      throw IllegalStateException(
+        "ComRaid.getToken must not be called on the main thread; call it from a background thread"
+      )
+    }
+    return requireRuntime().tokenProvider.currentToken()
+  }
 
   /** Listens for pushes that arrive while the app is in front. Adding the same listener twice does nothing. */
   public fun addForegroundMessageListener(listener: RemoteMessageListener) {

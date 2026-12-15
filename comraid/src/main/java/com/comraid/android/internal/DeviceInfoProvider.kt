@@ -26,8 +26,14 @@ internal class AndroidDeviceInfoProvider(private val context: Context, private v
       locale = locale.toLanguageTag().takeIf { it.isNotBlank() },
       timezone = TimeZone.getDefault().id.takeIf { it.isNotBlank() },
       language = locale.language.takeIf { it.isNotBlank() },
-      country = locale.country.takeIf { it.isNotBlank() }
+      country = locale.country.takeIf { it.isNotBlank() },
+      // The key is only ever sent from an emulator, so real-device payloads do not change.
+      extras = if (EmulatorDetector.isEmulator()) mapOf(EMULATOR_KEY to true) else emptyMap()
     )
+  }
+
+  internal companion object {
+    const val EMULATOR_KEY = "is_emulator"
   }
 }
 

@@ -24,7 +24,8 @@ internal class MissingKeyException : Exception("encryption key is missing")
  * AES-256-GCM with a key that is generated on the device and never leaves the Android Keystore.
  * Output layout: 12-byte IV, then ciphertext and tag.
  */
-internal class KeystoreCipher : SubscriptionCipher {
+internal class KeystoreCipher(private val openKeyStore: () -> KeyStore = { KeyStore.getInstance(PROVIDER).apply { load(null) } }) :
+  SubscriptionCipher {
 
   override fun encrypt(plain: ByteArray): ByteArray {
     val cipher = Cipher.getInstance(TRANSFORMATION)
@@ -44,13 +45,14 @@ internal class KeystoreCipher : SubscriptionCipher {
     keyStore().deleteEntry(ALIAS)
   }
 
-  private fun keyStore(): KeyStore = KeyStore.getInstance(PROVIDER).apply { load(null) }
+  private fun keyStore(): KeyStore = openKeyStore()
 
-  /** Null only when there is no key. A key that exists but cannot be loaded throws. */
+  /** Null only when there is no key. A key that exists but cannot be loaded throws [MissingKeyException]. */
   private fun existingKey(): SecretKey? {
     val keyStore = keyStore()
     if (!keyStore.containsAlias(ALIAS)) return null
-    return checkNotNull(keyStore.getKey(ALIAS, null) as SecretKey?) { "key could not be loaded" }
+    // An alias whose key cannot be loaded is as good as a lost key: the store resets and registers again.
+    return keyStore.getKey(ALIAS, null) as SecretKey? ?: throw MissingKeyException()
   }
 
   private fun createKey(): SecretKey {
