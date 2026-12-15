@@ -10,6 +10,11 @@ import com.comraid.android.internal.diagnostics.Operations
  * so it can be tested; Firebase is the host app's dependency, not the SDK's.
  */
 internal object FcmReceive {
+  /** FCM dropped messages that were waiting for this phone. They never arrive, so record that. */
+  fun messagesDeleted(context: Context) {
+    Diag.forContext(context).failure(Operations.PUSH_DELETED, ErrorClassifier.MESSAGES_DELETED)
+  }
+
   fun handle(
     context: Context,
     data: Map<String, String>,

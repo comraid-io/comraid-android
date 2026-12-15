@@ -22,6 +22,7 @@ import com.comraid.android.models.CountdownStyle
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 
 internal object RemoteNotificationDisplay {
@@ -29,6 +30,45 @@ internal object RemoteNotificationDisplay {
   private const val IMAGE_TIMEOUT_MS = 10_000
   private const val IMAGE_MAX_BYTES = 5 * 1024 * 1024
   private const val IMAGE_MAX_EDGE_PX = 1440
+
+  /** How long [showNow] waits for a notification that is drawn on another thread. */
+  private const val SHOW_WAIT_MS = 30_000L
+
+  /** What became of a push the SDK was asked to draw. */
+  enum class Outcome {
+    /** It is on screen. */
+    POSTED,
+
+    /** Not drawn on purpose (empty title, a countdown that already ended): the device did receive it. */
+    SKIPPED,
+
+    /** Could not be drawn: notifications are off for the app, or the channel is switched off. */
+    BLOCKED
+  }
+
+  /**
+   * Like [show], but waits for the notification and says what became of it, so the delivered report
+   * is only sent for a push that a person could actually see.
+   */
+  fun showNow(context: Context, configuration: ComRaidConfiguration, data: Map<String, String>): Outcome {
+    if (Looper.myLooper() != Looper.getMainLooper()) {
+      try {
+        return showBlocking(context, configuration, data)
+      } catch (e: Exception) {
+        Diag.forContext(context).throwable(Operations.PUSH_DISPLAY, e)
+        throw e
+      }
+    }
+    val appContext = context.applicationContext
+    val outcome = AtomicReference<Outcome?>(null)
+    val worker = thread(name = "comraid-notification", isDaemon = true) {
+      runCatching { showBlocking(appContext, configuration, data) }
+        .onSuccess { outcome.set(it) }
+        .onFailure { Diag.forContext(appContext).throwable(Operations.PUSH_DISPLAY, it) }
+    }
+    worker.join(SHOW_WAIT_MS)
+    return outcome.get() ?: Outcome.BLOCKED
+  }
 
   /**
    * Posts an SDK-drawn tray item. Downloading the image and re-syncing channels are network I/O,
@@ -51,13 +91,15 @@ internal object RemoteNotificationDisplay {
     }
   }
 
-  private fun showBlocking(context: Context, configuration: ComRaidConfiguration, data: Map<String, String>) {
+  private fun showBlocking(context: Context, configuration: ComRaidConfiguration, data: Map<String, String>): Outcome {
     val display = PushPayload.display(data)
-    val title = display.title.ifBlank { return }
+    val title = display.title.ifBlank { return Outcome.SKIPPED }
     // A Countdown Notification that arrives after its end is never shown.
-    if (display.countdownEndsAt != null && display.countdownEndsAt <= System.currentTimeMillis()) return
+    if (display.countdownEndsAt != null && display.countdownEndsAt <= System.currentTimeMillis()) return Outcome.SKIPPED
     val body = display.body
     val channelId = NotificationChannels.resolveChannelId(context, configuration, display.androidChannelId)
+    // Nothing to do if the person cannot see it: decide before the slow work (the image download).
+    if (!canPost(context, channelId)) return Outcome.BLOCKED
     val deliveryId = data["cr_delivery_id"] ?: "comraid-remote"
     val notificationId = deliveryId.hashCode() and Int.MAX_VALUE
 
@@ -116,11 +158,11 @@ internal object RemoteNotificationDisplay {
       ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
       PackageManager.PERMISSION_GRANTED
     ) {
-      return
+      return Outcome.BLOCKED
     }
     // Read the clock again: loading the image above takes time.
     val now = System.currentTimeMillis()
-    if (display.countdownEndsAt != null && display.countdownEndsAt <= now) return
+    if (display.countdownEndsAt != null && display.countdownEndsAt <= now) return Outcome.SKIPPED
     // The countdown end replaces the pinned limit.
     val expiresAt = display.countdownEndsAt ?: display.pinnedUntil?.takeIf { it > now }
     // The header chronometer belongs to the top style; the side style draws its own timer.
@@ -144,6 +186,18 @@ internal object RemoteNotificationDisplay {
     NotificationOptions.armExpiry(context, postTag, postId, expiresAt)
     // Posted: that is the outcome (a missing permission or an empty title is not a failure of the SDK).
     Diag.forContext(context).success(Operations.PUSH_DISPLAY)
+    return Outcome.POSTED
+  }
+
+  /** Whether the person can see a notification on [channelId]: allowed for the app, and the channel is not off. */
+  private fun canPost(context: Context, channelId: String): Boolean {
+    val manager = NotificationManagerCompat.from(context)
+    if (!manager.areNotificationsEnabled()) return false
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      val channel = manager.getNotificationChannel(channelId)
+      if (channel != null && channel.importance == NotificationManager.IMPORTANCE_NONE) return false
+    }
+    return true
   }
 
   /** Adds the push's action buttons. A pinned notification must also go on a button tap. */
