@@ -7,6 +7,11 @@
 - **Pushed countdowns can use the right-side style.** A push with `cr_countdown_style: right_side` (sent from the Dashboard or API as `content.push.countdown.style`) draws the timer to the right of the title and body and leaves it at `00:00` until it is tapped or swiped away. A pinned one keeps its time limit after zero. The image is not shown with this style. An unknown or missing style is `top`, as before.
 - A tap on a pushed right-side countdown is still a push open: the opened report, deep link and action buttons all work, also after the notification has rested at zero or after a reboot.
 
+### Changed
+
+- **A bug in ComRaid can no longer crash your app at the points where Android calls into the SDK.** Receiving a push, a token refresh, a restart, an alarm, a dismissed notification and a tap on a notification are each guarded. An unexpected error there is recorded as a failure event (`entry_message`, `entry_token`, `entry_boot`, `entry_alarm`, `entry_dismiss`, `entry_open`) and the work is skipped, which can cost one notification. Out-of-memory and stack-overflow errors are not hidden.
+- **Crashes inside ComRaid are recorded for the next start.** The SDK now sits in front of your app's crash handler and always passes every crash on to it, so Crashlytics, Sentry and Android's own crash handling behave as before. A crash is saved only when the first non-platform frame of its stack trace is ComRaid's, so a crash in your own code, even inside a listener ComRaid called, is never saved. The next time the app starts it is reported as a `crash_<area>` failure, with the error type, the SDK version, the Android version and the phone maker and model. No message, stack trace or class name from your app is included. It follows the same failure-reporting and consent settings as the other diagnostics, so nothing is saved or sent when they are off. A crash left by an older SDK version is dropped.
+
 ### Known limitation
 
 - `ComRaid.presentNotification` rebuilds a push from `RemoteMessageEvent`, which does not carry the style, so a Data-only push drawn that way uses the `top` style. Pushes shown by the SDK itself are not affected.

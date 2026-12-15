@@ -3,10 +3,15 @@ package com.comraid.android.internal
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.comraid.android.internal.diagnostics.Operations
 import com.comraid.android.models.ComRaidNotification
 
 internal class ComraidAlarmReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
+    EntryGuard.run(context, Operations.ENTRY_ALARM) { handle(context, intent) }
+  }
+
+  private fun handle(context: Context, intent: Intent) {
     val id = intent.getStringExtra(ComraidScheduler.EXTRA_ID) ?: return
     val appContext = context.applicationContext
     if (TimerStore(appContext).all().any { it.id == id && it.restsAtZero }) {

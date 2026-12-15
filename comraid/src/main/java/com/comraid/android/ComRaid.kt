@@ -53,6 +53,7 @@ import com.comraid.android.internal.TokenRefreshScheduler
 import com.comraid.android.internal.TokenRefreshState
 import com.comraid.android.internal.UrlConnectionHttpTransport
 import com.comraid.android.internal.WorkManagerAckFlushScheduler
+import com.comraid.android.internal.diagnostics.CrashSafety
 import com.comraid.android.internal.diagnostics.Diag
 import com.comraid.android.internal.diagnostics.DiagnosticsReporter
 import com.comraid.android.internal.diagnostics.Operations
@@ -106,6 +107,7 @@ public object ComRaid {
     validateConfiguration(configuration)
     val appContext = context.applicationContext
     applicationContext = appContext
+    CrashSafety.start(appContext)
     SdkConfigStore(appContext).save(configuration)
     NotificationChannels.ensureDefault(appContext, configuration)
     val store = EncryptedSubscriptionStore.forContext(appContext)
