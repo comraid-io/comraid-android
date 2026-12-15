@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+
+- Version aligned with `@comraid/react-native` 0.2.3 and the iOS SDK 0.2.3. No SDK code changes since 0.2.2.
+
 ## 0.2.2
 
 ### Added
