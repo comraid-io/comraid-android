@@ -61,7 +61,11 @@ internal class EncryptedSubscriptionStore(
   @Synchronized
   override fun setExternalUserId(externalUserId: String?) {
     // Writing over a file that is only temporarily unreadable would lose the Subscription.
-    val current = load() ?: return
+    val current = load()
+    if (current == null) {
+      reporter.failure(Operations.STORAGE_RECOVERY, ErrorClassifier.STORAGE)
+      return
+    }
     persist(current.copy(externalUserId = externalUserId))
   }
 
