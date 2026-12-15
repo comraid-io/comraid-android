@@ -28,6 +28,7 @@ class AckQueueTest {
       clock = { 1_000_000L },
       flushScheduler = scheduler
     )
+    queue.awaitNoFlushInFlight()
   }
 
   @Test

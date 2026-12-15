@@ -1,5 +1,6 @@
 package com.comraid.android.internal
 
+import androidx.annotation.VisibleForTesting
 import com.comraid.android.internal.diagnostics.CorruptionReporter
 import com.comraid.android.internal.diagnostics.DiagnosticsReporter
 import com.comraid.android.internal.diagnostics.ErrorClassifier
@@ -99,6 +100,16 @@ internal class AckQueue(
   fun hasPending(): Boolean = synchronized(flushLock) {
     val now = clock()
     load().any { now - it.enqueuedAt <= maxAgeMs }
+  }
+
+  /**
+   * Test hook. Flushes do not overlap and the flag is shared by the whole process, so a flush that an
+   * earlier test started on the shared ack thread can make [flush] return at once. Waits for it to finish.
+   */
+  @VisibleForTesting
+  internal fun awaitNoFlushInFlight(timeoutMillis: Long = 5_000) {
+    val deadline = System.nanoTime() + timeoutMillis * 1_000_000
+    while (flushInFlight && System.nanoTime() < deadline) Thread.sleep(5)
   }
 
   /**
