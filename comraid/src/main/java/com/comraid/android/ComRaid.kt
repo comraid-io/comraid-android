@@ -74,10 +74,10 @@ import com.comraid.android.models.CountdownStyle
 import com.comraid.android.models.DeviceProperties
 import com.comraid.android.models.FallbackPolicy
 import com.comraid.android.models.SchedulePrecision
+import java.lang.ref.WeakReference
 import kotlin.concurrent.thread
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-import java.lang.ref.WeakReference
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 public object ComRaid {
