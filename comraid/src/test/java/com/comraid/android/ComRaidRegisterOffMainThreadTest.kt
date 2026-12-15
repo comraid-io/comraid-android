@@ -122,6 +122,46 @@ class ComRaidRegisterOffMainThreadTest {
     assertTrue(error.get() is IllegalStateException)
   }
 
+  @Test
+  fun getToken_throws_on_main_thread_without_calling_the_provider() {
+    val calls = java.util.concurrent.atomic.AtomicInteger()
+    ComRaid.configureForTests(
+      configuration = ComRaidConfiguration(appId = "cr_app_test", smallIconResourceId = 1),
+      transport = transport,
+      tokenProvider = TokenProvider {
+        calls.incrementAndGet()
+        "fcm"
+      },
+      subscriptionStore = store
+    )
+    val error = AtomicReference<Throwable>()
+    Handler(Looper.getMainLooper()).post {
+      try {
+        ComRaid.getToken()
+      } catch (t: Throwable) {
+        error.set(t)
+      }
+    }
+    Shadows.shadowOf(Looper.getMainLooper()).idle()
+    assertTrue(error.get() is IllegalStateException)
+    assertEquals(0, calls.get())
+  }
+
+  @Test
+  fun getToken_works_off_the_main_thread() {
+    ComRaid.configureForTests(
+      configuration = ComRaidConfiguration(appId = "cr_app_test", smallIconResourceId = 1),
+      transport = transport,
+      tokenProvider = TokenProvider { "fcm" },
+      subscriptionStore = store
+    )
+    val result = AtomicReference<String>()
+    val thread = Thread { result.set(ComRaid.getToken()) }
+    thread.start()
+    thread.join(5000)
+    assertEquals("fcm", result.get())
+  }
+
   private class RecordingTransport : HttpTransport {
     val requests: MutableList<HttpRequest> = java.util.Collections.synchronizedList(mutableListOf())
 

@@ -131,4 +131,28 @@ class EncryptedSubscriptionStoreTest {
     assertFalse(path.exists())
     assertEquals(listOf("storage_recovery:storage"), reporter.summary(Operations.STORAGE_RECOVERY))
   }
+
+  @Test fun setExternalUserIdWhileStorageIsUnreadableIsReportedAndKeepsData() {
+    val store = store()
+    store.save("sub-1", "cred-1")
+    cipher.readError = KeyStoreException("temporarily unavailable")
+    val unreadable = store()
+
+    unreadable.setExternalUserId("user-1")
+    cipher.readError = null
+
+    assertEquals(listOf("storage_recovery:storage"), reporter.summary(Operations.STORAGE_RECOVERY))
+    assertEquals("sub-1", store().subscriptionId)
+    assertNull(store().externalUserId)
+  }
+
+  @Test fun aMissingKeyResetsAndRegistersAgain() {
+    store().save("sub-1", "cred-1")
+    cipher.readError = MissingKeyException()
+
+    val store = store()
+
+    assertNull(store.subscriptionId)
+    assertEquals(1, cipher.resets)
+  }
 }
