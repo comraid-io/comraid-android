@@ -21,6 +21,9 @@ internal object ErrorClassifier {
   const val STORAGE = "storage"
   const val PLATFORM = "platform"
   const val INVALID_STATE = "invalid_state"
+
+  /** FCM dropped messages that were waiting for the phone (more than 100 pending, or offline over a month). */
+  const val MESSAGES_DELETED = "messages_deleted"
   const val UNKNOWN = "unknown"
 
   fun classify(t: Throwable): String = when {

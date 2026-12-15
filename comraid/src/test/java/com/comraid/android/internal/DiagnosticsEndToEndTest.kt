@@ -127,6 +127,15 @@ class DiagnosticsEndToEndTest {
     assertFalse(rawDiagnosticsPrefs().contains("SECRET"))
   }
 
+  @Test fun fcm_dropping_waiting_messages_is_recorded_so_unconfirmed_can_be_explained() {
+    configure()
+
+    FcmReceive.messagesDeleted(context)
+
+    awaitState { (_, failures) -> failures.any { it.startsWith("push_deleted/messages_deleted/null/") } }
+    assertFalse(rawDiagnosticsPrefs().contains("SECRET"))
+  }
+
   // ---- consent
 
   @Test fun not_granted_collects_nothing_but_the_listener_still_hears_it() {
