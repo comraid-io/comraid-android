@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.core.net.toUri
 import com.comraid.android.ComRaid
+import com.comraid.android.internal.diagnostics.Operations
 import org.json.JSONObject
 
 /**
@@ -16,13 +17,13 @@ import org.json.JSONObject
 public class ComraidNotificationOpenActivity : Activity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
-    handle(intent)
+    EntryGuard.run(this, Operations.ENTRY_OPEN) { handle(intent) }
     finish()
   }
 
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
-    handle(intent)
+    EntryGuard.run(this, Operations.ENTRY_OPEN) { handle(intent) }
     finish()
   }
 

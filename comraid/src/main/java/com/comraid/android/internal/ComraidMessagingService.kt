@@ -2,6 +2,7 @@ package com.comraid.android.internal
 
 import com.comraid.android.ComRaid
 import com.comraid.android.internal.diagnostics.Diag
+import com.comraid.android.internal.diagnostics.Operations
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
@@ -19,12 +20,14 @@ public open class ComraidMessagingService : FirebaseMessagingService() {
   @Suppress("OVERRIDE_DEPRECATION") // FCM token API, deprecated in firebase-messaging 26
   override fun onNewToken(token: String) {
     // A failure (offline, 5xx, not yet configured) must not be lost: keep a flag and retry later.
-    TokenRefreshRetry.attempt(
-      state = TokenRefreshState(this),
-      refresh = { ComRaid.onPushTokenRefresh() },
-      scheduleRetry = { TokenRefreshScheduler.schedule(this) },
-      reporter = Diag.forContext(this)
-    )
+    EntryGuard.run(this, Operations.ENTRY_TOKEN) {
+      TokenRefreshRetry.attempt(
+        state = TokenRefreshState(this),
+        refresh = { ComRaid.onPushTokenRefresh() },
+        scheduleRetry = { TokenRefreshScheduler.schedule(this) },
+        reporter = Diag.forContext(this)
+      )
+    }
   }
 
   /**
@@ -33,17 +36,19 @@ public open class ComraidMessagingService : FirebaseMessagingService() {
    * those pushes stay Unconfirmed in the dashboard, and this says why.
    */
   override fun onDeletedMessages() {
-    FcmReceive.messagesDeleted(this)
+    EntryGuard.run(this, Operations.ENTRY_MESSAGE) { FcmReceive.messagesDeleted(this) }
   }
 
   override fun onMessageReceived(message: RemoteMessage) {
-    FcmReceive.handle(
-      context = this,
-      data = message.data,
-      notificationTitle = message.notification?.title,
-      notificationBody = message.notification?.body,
-      hasFcmNotificationBlock = message.notification != null,
-      appInForeground = AppForeground.isInForeground(this)
-    )
+    EntryGuard.run(this, Operations.ENTRY_MESSAGE) {
+      FcmReceive.handle(
+        context = this,
+        data = message.data,
+        notificationTitle = message.notification?.title,
+        notificationBody = message.notification?.body,
+        hasFcmNotificationBlock = message.notification != null,
+        appInForeground = AppForeground.isInForeground(this)
+      )
+    }
   }
 }
