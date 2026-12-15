@@ -77,6 +77,7 @@ import com.comraid.android.models.SchedulePrecision
 import kotlin.concurrent.thread
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import java.lang.ref.WeakReference
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 public object ComRaid {
@@ -85,7 +86,12 @@ public object ComRaid {
 
   @Volatile private var runtime: SdkRuntime? = null
 
-  @Volatile private var permissionCallback: ((Boolean) -> Unit)? = null
+  // Every caller that asked while a prompt was on screen; all get the one answer. Guarded by [lock].
+  private val permissionCallbacks = mutableListOf<(Boolean) -> Unit>()
+
+  // The Activity on screen right now, and the callers waiting for one. Guarded by [lock].
+  private var resumedActivity: WeakReference<Activity>? = null
+  private val activityWaiters = mutableListOf<(Activity) -> Unit>()
 
   @Volatile private var applicationContext: Context? = null
 
@@ -99,8 +105,8 @@ public object ComRaid {
   private val lifecycle = ProcessLifecycle(
     onForeground = { onAppForeground(async = true) },
     onBackground = { onAppBackground() },
-    onResumed = { inApp.activityResumed(it) },
-    onPaused = { inApp.activityPaused(it) }
+    onResumed = { activityResumed(it) },
+    onPaused = { activityPaused(it) }
   )
 
   public fun configure(context: Context, configuration: ComRaidConfiguration) {
@@ -220,7 +226,9 @@ public object ComRaid {
   internal fun resetForTests() {
     synchronized(lock) {
       runtime = null
-      permissionCallback = null
+      permissionCallbacks.clear()
+      resumedActivity = null
+      activityWaiters.clear()
       applicationContext = null
       backgroundHandlerRegistered = false
       clock = { System.currentTimeMillis() }
@@ -258,13 +266,13 @@ public object ComRaid {
   /** Test seam: an Activity came on screen (the SDK tracks this itself in production). */
   @VisibleForTesting
   internal fun handleActivityResumedForTests(activity: Activity) {
-    inApp.activityResumed(activity)
+    activityResumed(activity)
   }
 
   /** Test seam: an Activity left the screen. */
   @VisibleForTesting
   internal fun handleActivityPausedForTests(activity: Activity) {
-    inApp.activityPaused(activity)
+    activityPaused(activity)
   }
 
   /**
@@ -439,6 +447,9 @@ public object ComRaid {
    * executor). [onResult] is invoked on the main thread after register completes when
    * permission is granted (`true` on success, `false` if register fails) so hosts never hang.
    * Channels are created in [configure] before this runs (Android 13+ prerequisite).
+   *
+   * Calling again while the system prompt is on screen does not start a second prompt: every
+   * caller gets the same answer.
    */
   public fun requestPermission(activity: Activity, onResult: (granted: Boolean) -> Unit) {
     requireRuntime()
@@ -453,7 +464,11 @@ public object ComRaid {
       }
       return
     }
-    permissionCallback = onResult
+    val startPrompt = synchronized(lock) {
+      permissionCallbacks += onResult
+      permissionCallbacks.size == 1
+    }
+    if (!startPrompt) return
     ActivityCompat.requestPermissions(
       activity,
       arrayOf(Manifest.permission.POST_NOTIFICATIONS),
@@ -462,19 +477,54 @@ public object ComRaid {
   }
 
   /**
+   * Same as [requestPermission] with an Activity, for a host that calls it before any screen is
+   * showing (for example at app start). When no Activity is on screen yet, this waits and asks as
+   * soon as one appears, so the prompt is not lost. Nothing is delivered until then. Your Activity
+   * must still forward [onRequestPermissionsResult].
+   */
+  public fun requestPermission(onResult: (granted: Boolean) -> Unit) {
+    requireRuntime()
+    val activity = synchronized(lock) {
+      val current = resumedActivity?.get()
+      if (current == null) activityWaiters += { requestPermission(it, onResult) }
+      current
+    }
+    if (activity != null) requestPermission(activity, onResult)
+  }
+
+  private fun activityResumed(activity: Activity) {
+    inApp.activityResumed(activity)
+    val waiters = synchronized(lock) {
+      resumedActivity = WeakReference(activity)
+      activityWaiters.toList().also { activityWaiters.clear() }
+    }
+    waiters.forEach { it(activity) }
+  }
+
+  private fun activityPaused(activity: Activity) {
+    inApp.activityPaused(activity)
+    synchronized(lock) {
+      if (resumedActivity?.get() === activity) resumedActivity = null
+    }
+  }
+
+  /**
    * Forward [Activity.onRequestPermissionsResult] for [requestPermission].
-   * On grant, register runs on the SDK executor; [permissionCallback] is invoked on the
+   * On grant, register runs on the SDK executor; every waiting callback is invoked on the
    * main thread after register completes (or immediately with false when denied).
    */
   public fun onRequestPermissionsResult(requestCode: Int, grantResults: IntArray) {
     if (requestCode != PERMISSION_REQUEST_CODE) return
-    val callback = permissionCallback ?: return
-    permissionCallback = null
+    val callbacks = synchronized(lock) {
+      permissionCallbacks.toList().also { permissionCallbacks.clear() }
+    }
+    if (callbacks.isEmpty()) return
+    val deliver: (Boolean) -> Unit = { granted -> callbacks.forEach { it(granted) } }
     val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
     if (granted) {
-      registerAfterPermissionGrant(callback)
+      registerAfterPermissionGrant(deliver)
     } else {
-      callback(false)
+      deliver(false)
     }
   }
 

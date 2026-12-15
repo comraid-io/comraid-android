@@ -78,6 +78,18 @@ Requests `POST_NOTIFICATIONS` when needed (Android 13+), then registers a Subscr
 | `activity` | `Activity` | Host activity for the system permission dialog. |
 | `onResult` | `(Boolean) -> Unit` | Invoked on the main thread with whether permission was granted and register succeeded. |
 
+Calling it again while the system prompt is on screen does not start a second prompt: every caller gets the same answer.
+
+**Returns:** `Unit`. Requires prior `configure`.
+
+#### `requestPermission(onResult: (granted: Boolean) -> Unit)`
+
+Same as above for a host that asks before any screen is showing, for example at app start. If no Activity is on screen yet, the SDK waits and asks as soon as one appears, so the prompt is not lost. `onResult` is not called until then. Your Activity must still forward `onRequestPermissionsResult`.
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `onResult` | `(Boolean) -> Unit` | Invoked on the main thread with whether permission was granted and register succeeded. |
+
 **Returns:** `Unit`. Requires prior `configure`.
 
 #### `onRequestPermissionsResult(requestCode: Int, grantResults: IntArray)`
