@@ -375,7 +375,7 @@ Opt this Contact back in. Call it from a background thread.
 
 ### Live updates
 
-A Live activity puts one thing in the notification shade that changes for hours: a delivery, a ride, a score. On Android it is a **live update**: an ongoing notification that the SDK draws and updates in place. Your server starts and updates it through the ComRaid API (`POST /activities`, `POST /activities/{activity_id}/updates`); there is nothing to build in your app and no method to call to show it.
+A Live activity puts one thing in the notification shade that changes for hours: a delivery, a ride, a score. On Android it is a **live update**: an ongoing notification that the SDK draws and updates in place. Your server starts and updates it through the ComRaid API (`POST /activities`, `POST /activities/{activity_id}/updates`); there is nothing to build in your app and no method to call to show it. This is also why the React Native `ComRaid.startActivity` (the iPhone generic activity) is iPhone-only: an Android live update is always started by your server.
 
 - **Receiving:** live updates arrive as FCM data messages through `ComraidMessagingService`. If you extend it or use your own `FirebaseMessagingService`, call `super.onMessageReceived(message)` so the SDK sees them. They are never delivered to your receive listeners as ordinary messages.
 - **Drawing:** one ongoing notification per `activity_id`, on the SDK's own **Live updates** channel (low importance, so updates do not ring). It shows the title, body, a progress bar when `progress` is sent, and `status_text`. Tapping it opens your app.
@@ -632,7 +632,7 @@ Releases are served by [JitPack](https://jitpack.io/#comraid-io/comraid-android)
 maven("https://jitpack.io")
 
 // app/build.gradle.kts, inside dependencies
-implementation("com.github.comraid-io:comraid-android:v0.2.4")
+implementation("com.github.comraid-io:comraid-android:v0.3.0")
 ```
 
 Local dry-run of the published artifacts:
