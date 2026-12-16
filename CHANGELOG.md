@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- Version aligned with `@comraid/react-native` 0.3.0 and the iOS SDK 0.3.0, which add the generic iPhone Live activity. No SDK code changes since 0.2.4: an Android live update is still started by your server.
+
 ## 0.2.4
 
 ### Added
