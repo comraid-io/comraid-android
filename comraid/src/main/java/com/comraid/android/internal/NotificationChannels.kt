@@ -16,13 +16,36 @@ internal object NotificationChannels {
   fun ensureDefault(context: Context, configuration: ComRaidConfiguration) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val manager = context.getSystemService(NotificationManager::class.java) ?: return
+    // Android keeps a channel's settings from first creation; never touch one that already exists.
+    if (manager.getNotificationChannel(configuration.defaultChannelId) != null) return
     manager.createNotificationChannel(
       NotificationChannel(
         configuration.defaultChannelId,
         configuration.defaultChannelName,
-        NotificationManager.IMPORTANCE_DEFAULT
-      )
+        defaultImportance(configuration.defaultChannelImportance)
+      ).apply {
+        val sound = configuration.defaultChannelSound.trim()
+        if (sound.equals("none", ignoreCase = true)) {
+          setSound(null, null)
+        } else {
+          rawSoundUri(context, sound)?.let { uri ->
+            setSound(
+              uri,
+              AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            )
+          }
+        }
+      }
     )
+  }
+
+  /** Default channel importance: only `min`, `low`, `default` and `high`; anything else is heads-up. */
+  private fun defaultImportance(value: String): Int = when (value.trim().lowercase()) {
+    "min", "low", "default" -> importance(value.trim())
+    else -> NotificationManager.IMPORTANCE_HIGH
   }
 
   /**
