@@ -127,8 +127,7 @@ internal class MobileApiClient(private val appId: String, private val transport:
             androidImportance = obj.optString("android_importance").ifBlank { "default" },
             androidSound = obj.optString("android_sound").trim().takeIf { it.isNotEmpty() },
             androidLights = obj.optBoolean("android_lights"),
-            androidVibration = obj.opt("android_vibration"),
-            isDefault = obj.optBoolean("is_default")
+            androidVibration = obj.opt("android_vibration")
           )
         )
       }
@@ -217,7 +216,6 @@ internal class MobileApiClient(private val appId: String, private val transport:
     val androidImportance: String,
     val androidSound: String? = null,
     val androidLights: Boolean,
-    val androidVibration: Any?,
-    val isDefault: Boolean
+    val androidVibration: Any?
   )
 }
