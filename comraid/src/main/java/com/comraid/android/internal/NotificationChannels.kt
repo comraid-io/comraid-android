@@ -1,6 +1,7 @@
 package com.comraid.android.internal
 
 import android.annotation.SuppressLint
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ContentResolver
@@ -97,15 +98,21 @@ internal object NotificationChannels {
         ).apply {
           enableLights(category.androidLights)
           // Android fixes a channel's sound when it is first created; later edits need a new channel.
-          rawSoundUri(context, category.androidSound)?.let { uri ->
-            setSound(
-              uri,
-              AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
-            )
+          if (category.androidSound.equals(SOUND_OFF, ignoreCase = true)) {
+            setSound(null, null)
+          } else {
+            rawSoundUri(context, category.androidSound)?.let { uri ->
+              setSound(
+                uri,
+                AudioAttributes.Builder()
+                  .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                  .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                  .build()
+              )
+            }
           }
+          lockscreenVisibility(category.androidLockscreenVisibility)?.let { lockscreenVisibility = it }
+          setShowBadge(category.androidBadge)
           when (val vib = category.androidVibration) {
             false -> vibrationPattern = longArrayOf()
 
@@ -126,6 +133,17 @@ internal object NotificationChannels {
         }
       )
     }
+  }
+
+  /** Dashboard value for "no sound". A raw resource can't use this name. */
+  private const val SOUND_OFF = "off"
+
+  /** Notification visibility constant for a Dashboard value, or null to keep the phone's setting. */
+  private fun lockscreenVisibility(value: String): Int? = when (value.trim().lowercase()) {
+    "public" -> Notification.VISIBILITY_PUBLIC
+    "private" -> Notification.VISIBILITY_PRIVATE
+    "secret" -> Notification.VISIBILITY_SECRET
+    else -> null
   }
 
   /** `android.resource://` URI for a host `res/raw` sound, or null when blank, `default`, or missing. */

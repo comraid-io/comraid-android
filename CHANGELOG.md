@@ -8,6 +8,7 @@
 
 ### Added
 
+- **Category channels apply sound off, lock-screen visibility and badge.** A Category with sound `off` creates its channel with no sound, a lock-screen visibility other than `default` sets the channel's visibility, and `android_badge: false` turns off the app icon badge for it. Older servers that don't send the new fields keep today's behaviour. As always, Android applies these only when the channel is first created on a device.
 - `ComRaidConfiguration.defaultChannelImportance` (`min`, `low`, `default`, `high`) and `defaultChannelSound` (`default`, `none`, or a `res/raw` name) on the default channel.
 
 ### Removed

@@ -127,7 +127,9 @@ internal class MobileApiClient(private val appId: String, private val transport:
             androidImportance = obj.optString("android_importance").ifBlank { "default" },
             androidSound = obj.optString("android_sound").trim().takeIf { it.isNotEmpty() },
             androidLights = obj.optBoolean("android_lights"),
-            androidVibration = obj.opt("android_vibration")
+            androidVibration = obj.opt("android_vibration"),
+            androidLockscreenVisibility = obj.optString("android_lockscreen_visibility").ifBlank { "default" },
+            androidBadge = obj.optBoolean("android_badge", true)
           )
         )
       }
@@ -216,6 +218,9 @@ internal class MobileApiClient(private val appId: String, private val transport:
     val androidImportance: String,
     val androidSound: String? = null,
     val androidLights: Boolean,
-    val androidVibration: Any?
+    val androidVibration: Any?,
+    /** `default` leaves the phone's own setting; otherwise `public`, `private` or `secret`. */
+    val androidLockscreenVisibility: String = "default",
+    val androidBadge: Boolean = true
   )
 }
