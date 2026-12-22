@@ -8,6 +8,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.core.net.toUri
 import com.comraid.android.ComRaidConfiguration
 import kotlin.concurrent.thread
@@ -43,6 +44,7 @@ internal object NotificationChannels {
   }
 
   /** Default channel importance: only `min`, `low`, `default` and `high`; anything else is heads-up. */
+  @RequiresApi(Build.VERSION_CODES.O)
   private fun defaultImportance(value: String): Int = when (value.trim().lowercase()) {
     "min", "low", "default" -> importance(value.trim())
     else -> NotificationManager.IMPORTANCE_HIGH
