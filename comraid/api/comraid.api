@@ -65,14 +65,16 @@ public final class com/comraid/android/ComRaid {
 public final class com/comraid/android/ComRaidConfiguration {
 	public static final field Companion Lcom/comraid/android/ComRaidConfiguration$Companion;
 	public static final field DEFAULT_API_BASE_URL Ljava/lang/String;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZLjava/lang/Integer;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZLjava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZLjava/lang/Integer;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZLjava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAccentColor ()Ljava/lang/Integer;
 	public final fun getApiBaseUrl ()Ljava/lang/String;
 	public final fun getAppId ()Ljava/lang/String;
 	public final fun getDefaultChannelId ()Ljava/lang/String;
+	public final fun getDefaultChannelImportance ()Ljava/lang/String;
 	public final fun getDefaultChannelName ()Ljava/lang/String;
+	public final fun getDefaultChannelSound ()Ljava/lang/String;
 	public final fun getDisplayForegroundNotifications ()Z
 	public final fun getSmallIconResourceId ()I
 	public fun hashCode ()I
@@ -86,7 +88,9 @@ public final class com/comraid/android/ComRaidConfiguration$Builder {
 	public final fun apiBaseUrl (Ljava/lang/String;)Lcom/comraid/android/ComRaidConfiguration$Builder;
 	public final fun build ()Lcom/comraid/android/ComRaidConfiguration;
 	public final fun defaultChannelId (Ljava/lang/String;)Lcom/comraid/android/ComRaidConfiguration$Builder;
+	public final fun defaultChannelImportance (Ljava/lang/String;)Lcom/comraid/android/ComRaidConfiguration$Builder;
 	public final fun defaultChannelName (Ljava/lang/String;)Lcom/comraid/android/ComRaidConfiguration$Builder;
+	public final fun defaultChannelSound (Ljava/lang/String;)Lcom/comraid/android/ComRaidConfiguration$Builder;
 	public final fun displayForegroundNotifications (Z)Lcom/comraid/android/ComRaidConfiguration$Builder;
 }
 

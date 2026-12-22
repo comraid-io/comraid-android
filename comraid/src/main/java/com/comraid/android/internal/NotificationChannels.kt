@@ -1,6 +1,7 @@
 package com.comraid.android.internal
 
 import android.annotation.SuppressLint
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ContentResolver
@@ -8,6 +9,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.core.net.toUri
 import com.comraid.android.ComRaidConfiguration
 import kotlin.concurrent.thread
@@ -16,13 +18,37 @@ internal object NotificationChannels {
   fun ensureDefault(context: Context, configuration: ComRaidConfiguration) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val manager = context.getSystemService(NotificationManager::class.java) ?: return
+    // Android keeps a channel's settings from first creation; never touch one that already exists.
+    if (manager.getNotificationChannel(configuration.defaultChannelId) != null) return
     manager.createNotificationChannel(
       NotificationChannel(
         configuration.defaultChannelId,
         configuration.defaultChannelName,
-        NotificationManager.IMPORTANCE_DEFAULT
-      )
+        defaultImportance(configuration.defaultChannelImportance)
+      ).apply {
+        val sound = configuration.defaultChannelSound.trim()
+        if (sound.equals("none", ignoreCase = true)) {
+          setSound(null, null)
+        } else {
+          rawSoundUri(context, sound)?.let { uri ->
+            setSound(
+              uri,
+              AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            )
+          }
+        }
+      }
     )
+  }
+
+  /** Default channel importance: only `min`, `low`, `default` and `high`; anything else is heads-up. */
+  @RequiresApi(Build.VERSION_CODES.O)
+  private fun defaultImportance(value: String): Int = when (value.trim().lowercase()) {
+    "min", "low", "default" -> importance(value.trim())
+    else -> NotificationManager.IMPORTANCE_HIGH
   }
 
   /**
@@ -72,15 +98,21 @@ internal object NotificationChannels {
         ).apply {
           enableLights(category.androidLights)
           // Android fixes a channel's sound when it is first created; later edits need a new channel.
-          rawSoundUri(context, category.androidSound)?.let { uri ->
-            setSound(
-              uri,
-              AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
-            )
+          if (category.androidSound.equals(SOUND_OFF, ignoreCase = true)) {
+            setSound(null, null)
+          } else {
+            rawSoundUri(context, category.androidSound)?.let { uri ->
+              setSound(
+                uri,
+                AudioAttributes.Builder()
+                  .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                  .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                  .build()
+              )
+            }
           }
+          lockscreenVisibility(category.androidLockscreenVisibility)?.let { lockscreenVisibility = it }
+          setShowBadge(category.androidBadge)
           when (val vib = category.androidVibration) {
             false -> vibrationPattern = longArrayOf()
 
@@ -101,6 +133,17 @@ internal object NotificationChannels {
         }
       )
     }
+  }
+
+  /** Dashboard value for "no sound". A raw resource can't use this name. */
+  private const val SOUND_OFF = "off"
+
+  /** Notification visibility constant for a Dashboard value, or null to keep the phone's setting. */
+  private fun lockscreenVisibility(value: String): Int? = when (value.trim().lowercase()) {
+    "public" -> Notification.VISIBILITY_PUBLIC
+    "private" -> Notification.VISIBILITY_PRIVATE
+    "secret" -> Notification.VISIBILITY_SECRET
+    else -> null
   }
 
   /** `android.resource://` URI for a host `res/raw` sound, or null when blank, `default`, or missing. */

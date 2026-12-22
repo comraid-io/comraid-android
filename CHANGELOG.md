@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **The default channel is heads-up.** `comraid.general` is now created at high importance, so Notifications without a Category show as banners. Existing installs keep the importance their channel already has: Android does not let an app raise it.
+
+### Added
+
+- **Category channels apply sound off, lock-screen visibility and badge.** A Category with sound `off` creates its channel with no sound, a lock-screen visibility other than `default` sets the channel's visibility, and `android_badge: false` turns off the app icon badge for it. Older servers that don't send the new fields keep today's behaviour. As always, Android applies these only when the channel is first created on a device.
+- `ComRaidConfiguration.defaultChannelImportance` (`min`, `low`, `default`, `high`) and `defaultChannelSound` (`default`, `none`, or a `res/raw` name) on the default channel.
+
+### Removed
+
+- The SDK no longer reads `is_default` from the Category sync.
+
 ## 0.3.0
 
 - Version aligned with `@comraid/react-native` 0.3.0 and the iOS SDK 0.3.0, which add the generic iPhone Live activity. No SDK code changes since 0.2.4: an Android live update is still started by your server.
