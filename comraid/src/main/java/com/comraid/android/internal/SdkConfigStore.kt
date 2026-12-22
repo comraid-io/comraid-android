@@ -18,6 +18,8 @@ internal class SdkConfigStore(context: Context) {
       putString(KEY_API_BASE, configuration.apiBaseUrl.trimEnd('/'))
       putString(KEY_CHANNEL_ID, configuration.defaultChannelId)
       putString(KEY_CHANNEL_NAME, configuration.defaultChannelName)
+      putString(KEY_CHANNEL_IMPORTANCE, configuration.defaultChannelImportance)
+      putString(KEY_CHANNEL_SOUND, configuration.defaultChannelSound)
       putInt(KEY_SMALL_ICON, configuration.smallIconResourceId)
       putBoolean(KEY_DISPLAY_FOREGROUND, configuration.displayForegroundNotifications)
       val color = configuration.accentColor
@@ -31,11 +33,16 @@ internal class SdkConfigStore(context: Context) {
       ?: ComRaidConfiguration.DEFAULT_API_BASE_URL
     val icon = preferences.getInt(KEY_SMALL_ICON, 0)
     if (icon == 0) return null
+    val defaults = ComRaidConfiguration(appId = appId, smallIconResourceId = icon)
     return ComRaidConfiguration(
       appId = appId,
       apiBaseUrl = apiBase,
       defaultChannelId = preferences.getString(KEY_CHANNEL_ID, "comraid.general") ?: "comraid.general",
       defaultChannelName = preferences.getString(KEY_CHANNEL_NAME, "General") ?: "General",
+      defaultChannelImportance = preferences.getString(KEY_CHANNEL_IMPORTANCE, null)?.takeIf { it.isNotBlank() }
+        ?: defaults.defaultChannelImportance,
+      defaultChannelSound = preferences.getString(KEY_CHANNEL_SOUND, null)?.takeIf { it.isNotBlank() }
+        ?: defaults.defaultChannelSound,
       smallIconResourceId = icon,
       displayForegroundNotifications = preferences.getBoolean(KEY_DISPLAY_FOREGROUND, true),
       accentColor = if (preferences.contains(KEY_ACCENT_COLOR)) preferences.getInt(KEY_ACCENT_COLOR, 0) else null
@@ -48,6 +55,8 @@ internal class SdkConfigStore(context: Context) {
     const val KEY_API_BASE = "api_base_url"
     const val KEY_CHANNEL_ID = "default_channel_id"
     const val KEY_CHANNEL_NAME = "default_channel_name"
+    const val KEY_CHANNEL_IMPORTANCE = "default_channel_importance"
+    const val KEY_CHANNEL_SOUND = "default_channel_sound"
     const val KEY_SMALL_ICON = "small_icon"
     const val KEY_DISPLAY_FOREGROUND = "display_foreground_notifications"
     const val KEY_ACCENT_COLOR = "accent_color"

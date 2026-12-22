@@ -20,23 +20,18 @@ class CategoryChannelTest {
   private val app get() = RuntimeEnvironment.getApplication()
   private val manager get() = app.getSystemService(NotificationManager::class.java)
 
-  private fun category(
-    id: String,
-    sound: String? = null,
-    visibility: String = "default",
-    badge: Boolean = true
-  ) = MobileApiClient.NotificationCategory(
-    slug = id,
-    name = id,
-    androidChannelId = id,
-    androidImportance = "high",
-    androidSound = sound,
-    androidLights = false,
-    androidVibration = true,
-    isDefault = false,
-    androidLockscreenVisibility = visibility,
-    androidBadge = badge
-  )
+  private fun category(id: String, sound: String? = null, visibility: String = "default", badge: Boolean = true) =
+    MobileApiClient.NotificationCategory(
+      slug = id,
+      name = id,
+      androidChannelId = id,
+      androidImportance = "high",
+      androidSound = sound,
+      androidLights = false,
+      androidVibration = true,
+      androidLockscreenVisibility = visibility,
+      androidBadge = badge
+    )
 
   @Test
   fun sound_off_creates_a_channel_with_no_sound() {
