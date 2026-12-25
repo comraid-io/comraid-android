@@ -1,6 +1,7 @@
 package com.comraid.android.internal
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -123,6 +124,16 @@ internal object LocalNotifications {
     }
   }
 
+  /** Open payload for a Local notification tap: title/body/data/actions, never remote attribution. */
+  fun openPayload(notification: ComRaidNotification): Map<String, String> = buildMap {
+    put("cr_title", notification.title)
+    put("cr_body", notification.body)
+    LocalNotificationCodec.encodeActionsJson(notification.actions)?.let { put("cr_actions", it) }
+    notification.channelId?.takeIf { it.isNotBlank() }?.let { put("cr_android_channel_id", it) }
+    notification.sound?.takeIf { it.isNotBlank() }?.let { put("cr_sound", it) }
+    putAll(notification.data.filterKeys { key -> !key.startsWith("cr_") })
+  }
+
   /** The intent a tap opens the host with. */
   fun launchIntent(context: Context, id: String, extras: Intent): Intent? =
     context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
@@ -160,11 +171,15 @@ internal object LocalNotifications {
         } ?: contentIntent(context, notification, tracked = shown != null)
       )
     if (silent) builder.setSilent(true)
+    if (!silent && Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+      val sound = notification.sound ?: SdkConfigStore(context).load()?.defaultChannelSound
+      NotificationChannels.rawSoundUri(context, sound)?.let { builder.setSound(it) }
+    }
     shown?.remoteData?.let { data ->
       // A pushed countdown keeps its push identity: removable by Delivery, with its action buttons.
       builder.addExtras(Bundle().apply { putString(RemoteNotificationDisplay.EXTRA_DELIVERY_ID, id) })
       RemoteNotificationDisplay.addActions(context, builder, data, notification.pinned, id, COUNTDOWN_ID)
-    }
+    } ?: addLocalActions(context, builder, notification, tracked = shown != null)
     val sideEndsAt = shown?.takeIf { it.countdownStyle == CountdownStyle.RIGHT_SIDE }?.countdownEndsAt
     // A finished countdown waits for the user, unless it is pinned and so still has a time limit.
     val expiresAt = shown?.expiresAt?.takeUnless { it == NO_LIMIT }
@@ -203,25 +218,73 @@ internal object LocalNotifications {
   )
 
   private fun contentIntent(context: Context, notification: ComRaidNotification, tracked: Boolean): PendingIntent? {
-    val id = notification.id
-    val extras = Intent()
-    notification.data.forEach { (key, value) -> extras.putExtra("${ComraidScheduler.EXTRA_DATA_PREFIX}$key", value) }
-    // A tracked notification goes through a trampoline so the tap forgets it.
-    val intent = if (tracked) {
-      Intent(context, ComraidLocalOpenActivity::class.java)
-        .setData(uri("local-open", id))
-        .putExtra(ComraidScheduler.EXTRA_ID, id)
-        .putExtras(extras)
-    } else {
-      launchIntent(context, id, extras) ?: return null
-    }
+    val intent = localOpenIntent(context, notification, actionId = null, tracked = tracked) ?: return null
     return PendingIntent.getActivity(
       context,
-      id.hashCode() and Int.MAX_VALUE,
+      notification.id.hashCode() and Int.MAX_VALUE,
       intent,
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
   }
 
-  private fun uri(authority: String, id: String) = Uri.Builder().scheme(ComraidScheduler.SCHEME).authority(authority).appendPath(id).build()
+  /** Local taps always go through a trampoline so body and action taps emit an open event. */
+  private fun localOpenIntent(
+    context: Context,
+    notification: ComRaidNotification,
+    actionId: String?,
+    tracked: Boolean
+  ): Intent? {
+    val id = notification.id
+    val extras = Intent()
+    notification.data.forEach { (key, value) -> extras.putExtra("${ComraidScheduler.EXTRA_DATA_PREFIX}$key", value) }
+    val authority = if (actionId.isNullOrBlank()) "local-open" else "local-action"
+    val path = if (actionId.isNullOrBlank()) id else "$id/$actionId"
+    return Intent(context, ComraidLocalOpenActivity::class.java)
+      .setData(uri(authority, path))
+      .putExtra(ComraidScheduler.EXTRA_ID, id)
+      .putExtra(ComraidScheduler.EXTRA_TITLE, notification.title)
+      .putExtra(ComraidScheduler.EXTRA_BODY, notification.body)
+      .putExtra(EXTRA_TRACKED, tracked)
+      .putExtras(extras)
+      .also { intent ->
+        LocalNotificationCodec.encodeActionsJson(notification.actions)?.let { intent.putExtra(EXTRA_ACTIONS, it) }
+        if (!actionId.isNullOrBlank()) {
+          intent.putExtra(ComraidNotificationOpenActivity.EXTRA_ACTION_ID, actionId)
+        }
+      }
+  }
+
+  private fun addLocalActions(
+    context: Context,
+    builder: NotificationCompat.Builder,
+    notification: ComRaidNotification,
+    tracked: Boolean
+  ) {
+    notification.actions.forEach { action ->
+      val actionIntent = localOpenIntent(context, notification, actionId = action.id, tracked = tracked) ?: return@forEach
+      val pending = PendingIntent.getActivity(
+        context,
+        (notification.id + action.id).hashCode() and Int.MAX_VALUE,
+        actionIntent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+      )
+      builder.addAction(actionIconResId(context, action.icon), action.text, pending)
+    }
+  }
+
+  /** Host drawable named by a Local notification action `icon`, or 0 (text-only) when absent. */
+  @SuppressLint("DiscouragedApi")
+  private fun actionIconResId(context: Context, icon: String?): Int {
+    val name = icon?.trim()?.takeIf { it.isNotEmpty() } ?: return 0
+    return context.resources.getIdentifier(name, "drawable", context.packageName)
+  }
+
+  private fun uri(authority: String, id: String): Uri {
+    val builder = Uri.Builder().scheme(ComraidScheduler.SCHEME).authority(authority)
+    id.split('/').forEach { builder.appendPath(it) }
+    return builder.build()
+  }
+
+  internal const val EXTRA_ACTIONS = "comraid.actions"
+  internal const val EXTRA_TRACKED = "comraid.tracked"
 }

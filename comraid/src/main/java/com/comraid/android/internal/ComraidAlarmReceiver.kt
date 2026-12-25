@@ -39,7 +39,9 @@ internal class ComraidAlarmReceiver : BroadcastReceiver() {
       pinnedDurationMillis = intent.getLongExtra(
         ComraidScheduler.EXTRA_PINNED_DURATION,
         ComRaidNotification.DEFAULT_PINNED_DURATION_MILLIS
-      )
+      ),
+      actions = LocalNotificationCodec.decodeActionsJson(intent.getStringExtra(ComraidScheduler.EXTRA_ACTIONS)),
+      sound = intent.getStringExtra(ComraidScheduler.EXTRA_SOUND)?.takeIf { it.isNotBlank() }
     )
     LocalNotifications.showDue(context, notification, channelId, icon, System.currentTimeMillis())
     ScheduleStore(appContext).remove(id)

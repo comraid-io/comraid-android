@@ -29,7 +29,7 @@ internal class LocalSchedules(
   fun schedule(request: ComRaidScheduleRequest): ComRaidScheduleResult {
     val scheduler = scheduler
     val store = scheduleStore
-    require(request.notification.id.isNotBlank()) { "Notification id must not be blank" }
+    validateContent(request.notification)
     validatePinned(request.notification)
     if (request.triggerAtMillis <= clock()) {
       throw ComRaidException.InvalidSchedule("triggerAtMillis must be in the future")
@@ -242,12 +242,41 @@ internal class LocalSchedules(
   companion object {
     private const val MIN_RESUME_MILLIS = 100L
     private const val MAX_COUNTDOWN_MILLIS = 24 * 60 * 60 * 1000L
+    private const val MAX_ACTIONS = 3
 
     /** Checked before the SDK is required to be configured. */
     fun validateTimer(durationMillis: Long, showCountdown: Boolean) {
       if (durationMillis <= 0) throw ComRaidException.InvalidSchedule("durationMillis must be positive")
       if (showCountdown && durationMillis > MAX_COUNTDOWN_MILLIS) {
         throw ComRaidException.InvalidSchedule("A countdown can be at most 24 hours")
+      }
+    }
+
+    /** Fail-fast local content checks for present, schedule, and timers. */
+    fun validateContent(notification: ComRaidNotification) {
+      if (notification.id.isBlank()) {
+        throw ComRaidException.InvalidSchedule("Notification id must not be blank")
+      }
+      if (notification.title.isBlank()) {
+        throw ComRaidException.InvalidSchedule("Notification title must not be blank")
+      }
+      if (notification.body.isBlank()) {
+        throw ComRaidException.InvalidSchedule("Notification body must not be blank")
+      }
+      if (notification.actions.size > MAX_ACTIONS) {
+        throw ComRaidException.InvalidSchedule("A Local notification can have at most 3 actions")
+      }
+      val seen = mutableSetOf<String>()
+      notification.actions.forEach { action ->
+        if (action.id.isBlank()) {
+          throw ComRaidException.InvalidSchedule("Action id must not be blank")
+        }
+        if (action.text.isBlank()) {
+          throw ComRaidException.InvalidSchedule("Action text must not be blank")
+        }
+        if (!seen.add(action.id)) {
+          throw ComRaidException.InvalidSchedule("Action ids must be unique")
+        }
       }
     }
   }
