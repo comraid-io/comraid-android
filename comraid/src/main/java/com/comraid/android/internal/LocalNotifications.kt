@@ -228,12 +228,7 @@ internal object LocalNotifications {
   }
 
   /** Local taps always go through a trampoline so body and action taps emit an open event. */
-  private fun localOpenIntent(
-    context: Context,
-    notification: ComRaidNotification,
-    actionId: String?,
-    tracked: Boolean
-  ): Intent? {
+  private fun localOpenIntent(context: Context, notification: ComRaidNotification, actionId: String?, tracked: Boolean): Intent? {
     val id = notification.id
     val extras = Intent()
     notification.data.forEach { (key, value) -> extras.putExtra("${ComraidScheduler.EXTRA_DATA_PREFIX}$key", value) }
@@ -254,12 +249,7 @@ internal object LocalNotifications {
       }
   }
 
-  private fun addLocalActions(
-    context: Context,
-    builder: NotificationCompat.Builder,
-    notification: ComRaidNotification,
-    tracked: Boolean
-  ) {
+  private fun addLocalActions(context: Context, builder: NotificationCompat.Builder, notification: ComRaidNotification, tracked: Boolean) {
     notification.actions.forEach { action ->
       val actionIntent = localOpenIntent(context, notification, actionId = action.id, tracked = tracked) ?: return@forEach
       val pending = PendingIntent.getActivity(
