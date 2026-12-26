@@ -228,13 +228,12 @@ class ComRaidPermissionSyncTest {
   private fun sessionPosts(): List<HttpRequest> =
     synchronized(transport.requests) { transport.requests.filter { it.path.endsWith("/session") } }
 
-  private fun permissionReports(): List<HttpRequest> =
-    synchronized(transport.requests) {
-      transport.requests.filter { request ->
-        val body = request.body ?: return@filter false
-        body.contains("authorization_status") && body.contains("notifications_enabled")
-      }
+  private fun permissionReports(): List<HttpRequest> = synchronized(transport.requests) {
+    transport.requests.filter { request ->
+      val body = request.body ?: return@filter false
+      body.contains("authorization_status") && body.contains("notifications_enabled")
     }
+  }
 
   private fun awaitPermissionReport(timeoutMs: Long = 5_000): HttpRequest {
     val deadline = System.currentTimeMillis() + timeoutMs

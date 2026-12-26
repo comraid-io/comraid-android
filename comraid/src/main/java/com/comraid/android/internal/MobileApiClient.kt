@@ -109,12 +109,7 @@ internal class MobileApiClient(private val appId: String, private val transport:
     ).statusCode
   }
 
-  fun session(
-    subscriptionId: String,
-    credential: String,
-    properties: DeviceProperties?,
-    permission: NotificationPermissionState? = null
-  ) {
+  fun session(subscriptionId: String, credential: String, properties: DeviceProperties?, permission: NotificationPermissionState? = null) {
     val body = JSONObject().put("subscription_credential", credential)
     putDeviceFields(body, properties)
     putPermissionFields(body, permission)

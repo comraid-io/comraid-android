@@ -9,10 +9,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 
 /** OS notification permission reported on mobile register / session / token sync. */
-internal data class NotificationPermissionState(
-  val authorizationStatus: String,
-  val notificationsEnabled: Boolean
-)
+internal data class NotificationPermissionState(val authorizationStatus: String, val notificationsEnabled: Boolean)
 
 /**
  * Maps Android notification permission to the same `authorization_status` strings
@@ -23,12 +20,7 @@ internal object NotificationPermission {
   const val DENIED = "denied"
   const val NOT_DETERMINED = "notDetermined"
 
-  fun from(
-    apiLevel: Int,
-    postNotificationsGranted: Boolean,
-    notificationsEnabled: Boolean,
-    hasRequestedPermission: Boolean
-  ): String {
+  fun from(apiLevel: Int, postNotificationsGranted: Boolean, notificationsEnabled: Boolean, hasRequestedPermission: Boolean): String {
     if (postNotificationsGranted && notificationsEnabled) {
       return AUTHORIZED
     }
