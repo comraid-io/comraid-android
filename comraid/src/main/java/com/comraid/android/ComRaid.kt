@@ -34,7 +34,10 @@ import com.comraid.android.internal.LocalSchedules
 import com.comraid.android.internal.MessageListenerRegistry
 import com.comraid.android.internal.MobileApiClient
 import com.comraid.android.internal.NotificationChannels
+import com.comraid.android.internal.NotificationPermission
+import com.comraid.android.internal.NotificationPermissionState
 import com.comraid.android.internal.NotificationScheduler
+import com.comraid.android.internal.PermissionSyncStore
 import com.comraid.android.internal.PrefsJsonBlobStore
 import com.comraid.android.internal.ProcessLifecycle
 import com.comraid.android.internal.RemoteMessageMapper
@@ -225,6 +228,7 @@ public object ComRaid {
   @VisibleForTesting
   internal fun resetForTests() {
     synchronized(lock) {
+      applicationContext?.let { PermissionSyncStore(it).clear() }
       runtime = null
       permissionCallbacks.clear()
       resumedActivity = null
@@ -460,6 +464,7 @@ public object ComRaid {
       if (NotificationManagerCompat.from(activity).areNotificationsEnabled()) {
         registerAfterPermissionGrant(onResult)
       } else {
+        reportPermissionIfSubscribed()
         onResult(false)
       }
       return
@@ -469,6 +474,7 @@ public object ComRaid {
       permissionCallbacks.size == 1
     }
     if (!startPrompt) return
+    markPermissionRequested()
     ActivityCompat.requestPermissions(
       activity,
       arrayOf(Manifest.permission.POST_NOTIFICATIONS),
@@ -521,11 +527,26 @@ public object ComRaid {
     if (callbacks.isEmpty()) return
     val deliver: (Boolean) -> Unit = { granted -> callbacks.forEach { it(granted) } }
     val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+    markPermissionRequested()
     if (granted) {
       registerAfterPermissionGrant(deliver)
     } else {
+      // Deny still reports OS permission when a Subscription already exists; never mark Inactive.
+      reportPermissionIfSubscribed()
       deliver(false)
     }
+  }
+
+  /**
+   * Record that the OS permission prompt completed and report the current permission
+   * on an existing Subscription. Does not show a prompt and does not register a
+   * Subscription. Hosts that run their own permission request (for example React Native)
+   * call this after the prompt so ComRaid still receives grant or deny.
+   */
+  public fun reportNotificationPermission() {
+    if (runtime == null) return
+    markPermissionRequested()
+    reportPermissionIfSubscribed()
   }
 
   /**
@@ -581,13 +602,18 @@ public object ComRaid {
     val subscriptionId = current.subscriptionStore.subscriptionId
     val credential = current.subscriptionStore.credential
     if (subscriptionId != null && credential != null) {
-      current.api.replaceToken(subscriptionId, credential, token, resolvedProperties(current))
+      val permission = currentPermission()
+      current.api.replaceToken(subscriptionId, credential, token, resolvedProperties(current), permission)
+      rememberPermissionSynced(permission)
     } else {
+      val permission = currentPermission()
       val result = current.api.register(
         token = token,
         properties = resolvedProperties(current),
-        subscriptionCredential = null
+        subscriptionCredential = null,
+        permission = permission
       )
+      rememberPermissionSynced(permission)
       current.subscriptionStore.save(result.subscriptionId, result.credential)
       current.sessionTracker.markSessionRecorded()
     }
@@ -901,13 +927,16 @@ public object ComRaid {
     val reporter = diagnostics()
     try {
       val token = current.tokenProvider.currentToken()
+      val permission = currentPermission()
       val result = current.api.register(
         token = token,
         properties = resolvedProperties(current),
-        subscriptionCredential = current.subscriptionStore.credential
+        subscriptionCredential = current.subscriptionStore.credential,
+        permission = permission
       )
       current.subscriptionStore.save(result.subscriptionId, result.credential)
       current.sessionTracker.markSessionRecorded()
+      rememberPermissionSynced(permission)
     } catch (e: Exception) {
       reporter.throwable(Operations.REGISTER, e)
       throw e
@@ -930,6 +959,50 @@ public object ComRaid {
 
   private fun resolvedProperties(current: SdkRuntime): DeviceProperties =
     mergeDeviceProperties(current.deviceInfoProvider.collect(), current.deviceProperties)
+
+  private fun currentPermission(): NotificationPermissionState? {
+    val context = applicationContext ?: return null
+    return NotificationPermission.read(context)
+  }
+
+  private fun rememberPermissionSynced(permission: NotificationPermissionState?) {
+    val context = applicationContext ?: return
+    if (permission == null) return
+    PermissionSyncStore(context).rememberSynced(permission)
+  }
+
+  private fun permissionChangedSinceLastSync(): Boolean {
+    val context = applicationContext ?: return false
+    val current = NotificationPermission.read(context)
+    val last = PermissionSyncStore(context).lastSynced() ?: return true
+    return current != last
+  }
+
+  private fun markPermissionRequested() {
+    val context = applicationContext ?: return
+    PermissionSyncStore(context).markPermissionRequested()
+  }
+
+  /** Report current OS permission on an existing Subscription without creating one or marking Inactive. */
+  private fun reportPermissionIfSubscribed() {
+    val current = runtime ?: return
+    val credential = current.subscriptionStore.credential
+    if (current.subscriptionStore.subscriptionId.isNullOrBlank() || credential.isNullOrBlank()) return
+    SdkExecutors.worker.execute {
+      runCatching {
+        val latest = runtime ?: return@runCatching
+        val cred = latest.subscriptionStore.credential ?: return@runCatching
+        val permission = currentPermission()
+        latest.api.register(
+          token = latest.tokenProvider.currentToken(),
+          properties = resolvedProperties(latest),
+          subscriptionCredential = cred,
+          permission = permission
+        )
+        rememberPermissionSynced(permission)
+      }
+    }
+  }
 
   /** A previous FCM token refresh failed: try again now that the app is in front. */
   private fun retryDirtyTokenRefresh() {
@@ -955,7 +1028,10 @@ public object ComRaid {
     retryDirtyTokenRefresh()
     // In-app messages are fetched on every foreground, independent of the session debounce below.
     current.inApp.onForeground()
-    if (!current.sessionTracker.shouldRecordSession()) return
+    val sessionDue = current.sessionTracker.shouldRecordSession()
+    val permissionChanged = permissionChangedSinceLastSync()
+    // Permission sync is independent of the ~30 minute session debounce.
+    if (!sessionDue && !permissionChanged) return
     val subscriptionId = current.subscriptionStore.subscriptionId
     val credential = current.subscriptionStore.credential
     if (subscriptionId.isNullOrBlank() || credential.isNullOrBlank()) return
@@ -965,10 +1041,25 @@ public object ComRaid {
         val latest = runtime ?: return@runCatching
         val id = latest.subscriptionStore.subscriptionId ?: return@runCatching
         val cred = latest.subscriptionStore.credential ?: return@runCatching
-        latest.api.session(id, cred, resolvedProperties(latest))
-        latest.sessionTracker.markSessionRecorded()
-        reporter.success(Operations.SESSION)
-      }.onFailure { reporter.throwable(Operations.SESSION, it) }
+        val permission = currentPermission()
+        if (sessionDue) {
+          latest.api.session(id, cred, resolvedProperties(latest), permission)
+          latest.sessionTracker.markSessionRecorded()
+          rememberPermissionSynced(permission)
+          reporter.success(Operations.SESSION)
+        } else if (permissionChangedSinceLastSync()) {
+          val token = latest.tokenProvider.currentToken()
+          latest.api.register(
+            token = token,
+            properties = resolvedProperties(latest),
+            subscriptionCredential = cred,
+            permission = permission
+          )
+          rememberPermissionSynced(permission)
+        }
+      }.onFailure {
+        if (sessionDue) reporter.throwable(Operations.SESSION, it)
+      }
     }
     if (async) {
       thread(name = "comraid-session", isDaemon = true) { work() }

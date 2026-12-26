@@ -97,12 +97,15 @@ internal class TokenRefreshWorker(context: Context, params: WorkerParameters) : 
       if (!id.isNullOrBlank() && !credential.isNullOrBlank()) {
         val api = MobileApiClient(configuration.appId.trim(), UrlConnectionHttpTransport(configuration.apiBaseUrl))
         called = true
+        val permission = NotificationPermission.read(applicationContext)
         api.replaceToken(
           id,
           credential,
           FcmTokenProvider().currentToken(),
-          AndroidDeviceInfoProvider(applicationContext).collect()
+          AndroidDeviceInfoProvider(applicationContext).collect(),
+          permission
         )
+        PermissionSyncStore(applicationContext).rememberSynced(permission)
       }
       // No Subscription yet: the next register() sends the current token anyway.
       state.clear()

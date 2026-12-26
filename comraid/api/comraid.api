@@ -48,6 +48,7 @@ public final class com/comraid/android/ComRaid {
 	public final fun removeNotificationOpenedListener (Lcom/comraid/android/listeners/RemoteMessageListener;)V
 	public final fun removeTokenRefreshListener (Lcom/comraid/android/listeners/TokenRefreshListener;)V
 	public final fun removeTrigger (Ljava/lang/String;)V
+	public final fun reportNotificationPermission ()V
 	public final fun requestPermission (Landroid/app/Activity;Lkotlin/jvm/functions/Function1;)V
 	public final fun requestPermission (Lkotlin/jvm/functions/Function1;)V
 	public final fun resumeTimer (Ljava/lang/String;)Lcom/comraid/android/models/ComRaidTimer;
