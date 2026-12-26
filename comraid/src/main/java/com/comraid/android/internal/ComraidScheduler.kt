@@ -68,6 +68,8 @@ internal class ComraidScheduler(private val context: Context) : NotificationSche
       .putExtra(EXTRA_SMALL_ICON, configuration.smallIconResourceId)
       .putExtra(EXTRA_PINNED, notification.pinned)
       .putExtra(EXTRA_PINNED_DURATION, notification.pinnedDurationMillis)
+    notification.sound?.takeIf { it.isNotBlank() }?.let { intent.putExtra(EXTRA_SOUND, it) }
+    LocalNotificationCodec.encodeActionsJson(notification.actions)?.let { intent.putExtra(EXTRA_ACTIONS, it) }
     notification.data.forEach { (key, value) -> intent.putExtra("$EXTRA_DATA_PREFIX$key", value) }
     return PendingIntent.getBroadcast(
       context,
@@ -92,6 +94,8 @@ internal class ComraidScheduler(private val context: Context) : NotificationSche
     const val EXTRA_DATA_PREFIX = "comraid.data."
     const val EXTRA_PINNED = "comraid.pinned"
     const val EXTRA_PINNED_DURATION = "comraid.pinnedDurationMillis"
+    const val EXTRA_SOUND = "comraid.sound"
+    const val EXTRA_ACTIONS = "comraid.actions"
 
     fun dataPrefixKeys(intent: Intent): List<String> {
       val keys = intent.extras?.keySet().orEmpty()

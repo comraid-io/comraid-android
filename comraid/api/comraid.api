@@ -36,6 +36,7 @@ public final class com/comraid/android/ComRaid {
 	public final fun optOutInApp ()V
 	public final fun pauseTimer (Ljava/lang/String;)Lcom/comraid/android/models/ComRaidTimer;
 	public final fun pendingSchedules ()Ljava/util/List;
+	public final fun presentLocalNotification (Lcom/comraid/android/models/ComRaidNotification;)V
 	public final fun presentNotification (Lcom/comraid/android/RemoteMessageEvent;)V
 	public final fun presentNotification (Ljava/util/Map;)V
 	public final fun register (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -310,8 +311,8 @@ public final class com/comraid/android/models/ComRaidNotification {
 	public static final field Companion Lcom/comraid/android/models/ComRaidNotification$Companion;
 	public static final field DEFAULT_PINNED_DURATION_MILLIS J
 	public static final field MAX_PINNED_DURATION_MILLIS J
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ZJ)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ZJLjava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ZJLjava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
@@ -319,21 +320,41 @@ public final class com/comraid/android/models/ComRaidNotification {
 	public final fun component5 ()Ljava/util/Map;
 	public final fun component6 ()Z
 	public final fun component7 ()J
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ZJ)Lcom/comraid/android/models/ComRaidNotification;
-	public static synthetic fun copy$default (Lcom/comraid/android/models/ComRaidNotification;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ZJILjava/lang/Object;)Lcom/comraid/android/models/ComRaidNotification;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ZJLjava/util/List;Ljava/lang/String;)Lcom/comraid/android/models/ComRaidNotification;
+	public static synthetic fun copy$default (Lcom/comraid/android/models/ComRaidNotification;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ZJLjava/util/List;Ljava/lang/String;ILjava/lang/Object;)Lcom/comraid/android/models/ComRaidNotification;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActions ()Ljava/util/List;
 	public final fun getBody ()Ljava/lang/String;
 	public final fun getChannelId ()Ljava/lang/String;
 	public final fun getData ()Ljava/util/Map;
 	public final fun getId ()Ljava/lang/String;
 	public final fun getPinned ()Z
 	public final fun getPinnedDurationMillis ()J
+	public final fun getSound ()Ljava/lang/String;
 	public final fun getTitle ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/comraid/android/models/ComRaidNotification$Companion {
+}
+
+public final class com/comraid/android/models/ComRaidNotificationAction {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/comraid/android/models/ComRaidNotificationAction;
+	public static synthetic fun copy$default (Lcom/comraid/android/models/ComRaidNotificationAction;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/comraid/android/models/ComRaidNotificationAction;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIcon ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/comraid/android/models/ComRaidScheduleRequest {

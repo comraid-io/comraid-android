@@ -422,13 +422,23 @@ ComRaid.removeNotification(deliveryId) // shown push
 
 Exact alarms are opt-in: the host must declare the applicable exact-alarm permission, satisfy store policy, and obtain system access. ComRaid defaults to inexact alarms and never adds an exact-alarm permission to the library manifest. Boot restoration needs `ComRaid.configure` from `Application.onCreate` before the boot receiver can restore schedules.
 
+#### `presentLocalNotification(notification: ComRaidNotification)`
+
+Posts a Local notification immediately. Reusing `id` replaces any shown Local notification with that id and cancels a pending schedule for the same id. `actions` (at most 3, unique non-blank `id`/`text`, optional drawable `icon`), `sound`, and `channelId` work here and on `schedule`; omitted `sound` / `channelId` fall back to the SDK defaults. Body and action taps emit the opened listener / `getInitialNotification` with `title`, `body`, `data`, and `actionId`, and never send a remote opened ACK.
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `notification` | `ComRaidNotification` | Local tray content. `id`, `title`, and `body` must be non-blank. |
+
+**Returns:** `Unit`. Throws `NotConfigured` or `InvalidSchedule`.
+
 #### `schedule(request: ComRaidScheduleRequest): ComRaidScheduleResult`
 
 Schedule a local notification at an absolute trigger time.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `request` | `ComRaidScheduleRequest` | `notification` (optionally `pinned` with `pinnedDurationMillis`, counted from when it is shown), `triggerAtMillis` (must be in the future), `precision`, `fallbackPolicy`. |
+| `request` | `ComRaidScheduleRequest` | `notification` (`id`/`title`/`body` required; optional `actions`, `sound`, `channelId`, `pinned` with `pinnedDurationMillis`, counted from when it is shown), `triggerAtMillis` (must be in the future), `precision`, `fallbackPolicy`. |
 
 **Returns:** `ComRaidScheduleResult` (`id`, requested/applied precision, trigger, optional `fallbackReason`). Throws `NotConfigured`, `InvalidSchedule`, or `ExactAlarmUnavailable`.
 
@@ -514,6 +524,14 @@ ComRaid.resumeTimer("focus-1")
 val allTimers = ComRaid.timers()
 ComRaid.cancelTimer("focus-1")
 
+ComRaid.presentLocalNotification(
+  ComRaidNotification(
+    id = "quiz-1",
+    title = "Ready",
+    body = "Start the quiz",
+    actions = listOf(ComRaidNotificationAction(id = "START_QUIZ", text = "Start Quiz")),
+  ),
+)
 ComRaid.schedule(
   ComRaidScheduleRequest(
     notification = ComRaidNotification(id = "promo-1", title = "Reminder", body = "Tonight"),
@@ -553,7 +571,8 @@ If a push names a category channel this device hasn't created yet, the SDK syncs
 | `ComRaidConfiguration` / `ComRaidConfiguration.Builder` | App ID, API base URL, default channel, small icon, accent colour; constructor or builder (not a `data class`). |
 | `RemoteMessageEvent` | Receive / open event: `messageId`, `deliveryId`, `attributionToken`, `title`, `body`, sender-only `data`, `deepLink`, `actions`, `actionId`, plus presentation fields `imageUrl`, `subtitle`, `sound`, `badge`, `threadId`, `androidChannelId`, and always-present `priority` (`"high"` \| `"normal"`). `subtitle` is exposed for parity and never drawn on Android trays. |
 | `RemoteMessageAction` | Action button (`id`, `text`, optional `icon` drawable name). |
-| `ComRaidNotification` | Local schedule content (`id`, `title`, `body`, optional `channelId` / `data`). |
+| `ComRaidNotification` | Local notification content (`id`, `title`, `body`, optional `channelId` / `data` / `actions` / `sound` / `pinned`). `channelId` is the Android notification channel. |
+| `ComRaidNotificationAction` | Action button on a Local notification (`id`, `text`, optional drawable `icon`). |
 | `ComRaidScheduleRequest` / `ComRaidScheduleResult` | Local schedule input / outcome. |
 | `SchedulePrecision` / `FallbackPolicy` | Exact vs inexact; fail vs fall back. |
 | `ComRaidCapabilities` | `notificationsEnabled`, `exactAlarmsAvailable`. |
