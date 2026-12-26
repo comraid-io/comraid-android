@@ -6,6 +6,8 @@ import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ContentResolver
+import android.net.Uri
 import com.comraid.android.internal.ComraidAlarmReceiver
 import com.comraid.android.internal.ComraidLocalOpenActivity
 import com.comraid.android.internal.ComraidScheduler
@@ -16,6 +18,7 @@ import com.comraid.android.internal.InMemoryJsonBlobStore
 import com.comraid.android.internal.InMemorySubscriptionStore
 import com.comraid.android.internal.NotificationScheduler
 import com.comraid.android.internal.ScheduleStore
+import com.comraid.android.internal.SdkConfigStore
 import com.comraid.android.internal.TimerStore
 import com.comraid.android.internal.TokenProvider
 import com.comraid.android.models.ComRaidException
@@ -24,6 +27,7 @@ import com.comraid.android.models.ComRaidNotificationAction
 import com.comraid.android.models.ComRaidScheduleRequest
 import com.comraid.android.models.ComRaidScheduleResult
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -45,10 +49,21 @@ class ComRaidLocalNotificationPresentTest {
 
   @Before
   fun setUp() {
+    configure()
+  }
+
+  private fun configure(defaultChannelSound: String = "default") {
     ComRaid.resetForTests()
     transport = RecordingTransport()
+    val configuration = ComRaidConfiguration(
+      appId = "cr_app_test",
+      smallIconResourceId = android.R.drawable.sym_def_app_icon,
+      defaultChannelSound = defaultChannelSound
+    )
+    // Production configure() persists this so omitted local sound can fall back to the SDK default.
+    SdkConfigStore(app).save(configuration)
     ComRaid.configureForTests(
-      configuration = ComRaidConfiguration(appId = "cr_app_test", smallIconResourceId = android.R.drawable.sym_def_app_icon),
+      configuration = configuration,
       transport = transport,
       tokenProvider = object : TokenProvider {
         override fun currentToken() = "token"
@@ -314,12 +329,44 @@ class ComRaidLocalNotificationPresentTest {
 
   @Test
   @Config(sdk = [25])
-  fun presentLocalNotification_applies_sound_below_android_8() {
+  fun presentLocalNotification_applies_specified_sound_below_android_8() {
     ComRaid.presentLocalNotification(
       ComRaidNotification(id = "local-now", title = "Hello", body = "World", sound = "chime")
     )
-    // Missing host raw resources keep the system default; posting must still succeed.
-    assertEquals(1, shown().size)
+
+    val notification = shown().single()
+    assertEquals(rawSoundUri("chime"), notification.sound)
+  }
+
+  @Test
+  @Config(sdk = [25])
+  fun presentLocalNotification_omitted_sound_uses_sdk_default_below_android_8() {
+    configure(defaultChannelSound = "chime")
+    ComRaid.presentLocalNotification(
+      ComRaidNotification(id = "local-now", title = "Hello", body = "World")
+    )
+
+    assertEquals(rawSoundUri("chime"), shown().single().sound)
+  }
+
+  @Test
+  fun presentLocalNotification_on_android_8_posts_on_the_channel() {
+    ComRaid.presentLocalNotification(
+      ComRaidNotification(id = "local-now", title = "Hello", body = "World", sound = "chime")
+    )
+
+    val notification = shown().single()
+    assertEquals("comraid.general", notification.channelId)
+    assertEquals("Hello", notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+    // API 26+ plays the channel sound; the posted notification must not carry a per-notification raw URI.
+    assertNotEquals(rawSoundUri("chime"), notification.sound)
+  }
+
+  /** Host `res/raw` URI the SDK applies with [android.app.Notification.Builder.setSound] below Android 8. */
+  private fun rawSoundUri(name: String): Uri {
+    val resId = app.resources.getIdentifier(name, "raw", app.packageName)
+    assertTrue("test host must ship res/raw/$name", resId != 0)
+    return Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://${app.packageName}/$resId")
   }
 
   private fun tap(pending: PendingIntent) {
