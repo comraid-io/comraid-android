@@ -6,7 +6,12 @@ import com.comraid.android.models.DeviceProperties
 import org.json.JSONObject
 
 internal class MobileApiClient(private val appId: String, private val transport: HttpTransport) {
-  fun register(token: String, properties: DeviceProperties?, subscriptionCredential: String? = null): RegisterResult {
+  fun register(
+    token: String,
+    properties: DeviceProperties?,
+    subscriptionCredential: String? = null,
+    permission: NotificationPermissionState? = null
+  ): RegisterResult {
     val body = JSONObject()
       .put("platform", "android")
       .put("token", token)
@@ -15,6 +20,7 @@ internal class MobileApiClient(private val appId: String, private val transport:
       body.put("subscription_credential", subscriptionCredential)
     }
     putDeviceFields(body, properties)
+    putPermissionFields(body, permission)
     val response = post("/mobile/subscriptions", body)
     requireSuccess(response, expected = setOf(200, 201))
     val json = JSONObject(response.body)
@@ -29,13 +35,20 @@ internal class MobileApiClient(private val appId: String, private val transport:
     )
   }
 
-  fun replaceToken(subscriptionId: String, credential: String, token: String, properties: DeviceProperties?) {
+  fun replaceToken(
+    subscriptionId: String,
+    credential: String,
+    token: String,
+    properties: DeviceProperties?,
+    permission: NotificationPermissionState? = null
+  ) {
     val body = JSONObject()
       .put("token", token)
       .put("platform", "android")
       .put("provider", "fcm")
       .put("subscription_credential", credential)
     putDeviceFields(body, properties)
+    putPermissionFields(body, permission)
     val response = post("/mobile/subscriptions/$subscriptionId/token", body)
     requireSuccess(response, expected = setOf(200))
   }
@@ -96,9 +109,15 @@ internal class MobileApiClient(private val appId: String, private val transport:
     ).statusCode
   }
 
-  fun session(subscriptionId: String, credential: String, properties: DeviceProperties?) {
+  fun session(
+    subscriptionId: String,
+    credential: String,
+    properties: DeviceProperties?,
+    permission: NotificationPermissionState? = null
+  ) {
     val body = JSONObject().put("subscription_credential", credential)
     putDeviceFields(body, properties)
+    putPermissionFields(body, permission)
     val response = post("/mobile/subscriptions/$subscriptionId/session", body)
     requireSuccess(response, expected = setOf(200))
   }
@@ -172,6 +191,12 @@ internal class MobileApiClient(private val appId: String, private val transport:
     if (device.length() > 0) {
       body.put("device", device)
     }
+  }
+
+  private fun putPermissionFields(body: JSONObject, permission: NotificationPermissionState?) {
+    if (permission == null) return
+    body.put("authorization_status", permission.authorizationStatus)
+    body.put("notifications_enabled", permission.notificationsEnabled)
   }
 
   private fun baseHeaders(): Map<String, String> = mapOf("X-ComRaid-App-Id" to appId) + SdkHeaders.identification()
