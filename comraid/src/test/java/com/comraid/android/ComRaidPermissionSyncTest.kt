@@ -169,6 +169,36 @@ class ComRaidPermissionSyncTest {
   }
 
   @Test
+  fun report_notification_permission_sends_fields_without_registering() {
+    grantNotifications()
+    store.save(subscriptionId = "sub-1", credential = "cred-1")
+    transport.nextResponse = REGISTERED
+
+    ComRaid.reportNotificationPermission()
+    awaitPermissionReport()
+
+    assertEquals("sub-1", store.subscriptionId)
+    assertEquals("cred-1", store.credential)
+    val reported = permissionReports().last()
+    assertEquals("/mobile/subscriptions", reported.path)
+    val body = JSONObject(reported.body!!)
+    assertEquals("authorized", body.getString("authorization_status"))
+    assertTrue(body.getBoolean("notifications_enabled"))
+    assertTrue(sessionPosts().isEmpty())
+  }
+
+  @Test
+  fun report_notification_permission_without_subscription_does_not_register() {
+    grantNotifications()
+
+    ComRaid.reportNotificationPermission()
+    Thread.sleep(200)
+
+    assertTrue(registerPosts().isEmpty())
+    assertTrue(permissionReports().isEmpty())
+  }
+
+  @Test
   fun permission_prompt_grant_reports_authorized() {
     denyNotifications()
     val activity = Robolectric.buildActivity(Activity::class.java).setup().get()

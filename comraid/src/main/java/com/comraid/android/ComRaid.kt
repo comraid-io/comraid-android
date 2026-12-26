@@ -538,6 +538,18 @@ public object ComRaid {
   }
 
   /**
+   * Record that the OS permission prompt completed and report the current permission
+   * on an existing Subscription. Does not show a prompt and does not register a
+   * Subscription. Hosts that run their own permission request (for example React Native)
+   * call this after the prompt so ComRaid still receives grant or deny.
+   */
+  public fun reportNotificationPermission() {
+    if (runtime == null) return
+    markPermissionRequested()
+    reportPermissionIfSubscribed()
+  }
+
+  /**
    * Fetches the FCM token and registers (or refreshes) a Subscription on the SDK executor.
    * Returns immediately; [onComplete] is delivered on the main thread.
    * Call after notification permission is granted, or use [requestPermission].
