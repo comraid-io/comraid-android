@@ -41,7 +41,8 @@ adb logcat -s ComRaidExample
 The app is written with Jetpack Compose and Material 3. The SDK itself does not depend on Compose.
 A status card shows what works at the moment, and the event log stays at the bottom of every tab.
 
-- **Local** (no server or Firebase needed): show a Local notification and tap it, show or
+- **Local** (no server or Firebase needed): show a Local notification and tap it, show one with a
+  picture and the bundled chime, show or
   schedule one with action buttons, pin one, run a timer
   with a Countdown Notification (pause, resume, cancel), and schedule a reminder.
 - **Account** (needs Firebase and a reachable server): request permission, **Register**, **Login** /
@@ -51,6 +52,10 @@ A status card shows what works at the moment, and the event log stays at the bot
   the app comes back to the front after a change in Settings. The Dashboard shows it on the Contact's Endpoint.
   **Report permission** is for apps that show their own prompt.
 - **Diagnostics**: consent, the reporting switch and the log level. SDK failures appear in the event log.
+
+The app bundles a sound, `res/raw/chime.wav`. To hear it on a push, create a Category in the Dashboard with **Sound**
+set to **Custom** and the name `chime`, then send in that Category. Android 8 and later ignores a sound set on the
+Notification itself, and keeps a Category's first sound until the app is reinstalled.
 
 Open a deep link from the shell:
 
