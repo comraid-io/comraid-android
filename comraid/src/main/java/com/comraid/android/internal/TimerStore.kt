@@ -73,6 +73,8 @@ internal class TimerStore(private val blob: JsonBlobStore, reporter: Diagnostics
     put("data", JSONObject(timer.notification.data))
     put("pinned", timer.notification.pinned)
     put("pinnedDurationMillis", timer.notification.pinnedDurationMillis)
+    put("actions", LocalNotificationCodec.encodeActions(timer.notification.actions))
+    put("sound", timer.notification.sound)
     put("state", timer.state.name)
     put("targetAtMillis", timer.targetAtMillis ?: JSONObject.NULL)
     put("remainingDurationMillis", timer.remainingDurationMillis)
@@ -100,7 +102,9 @@ internal class TimerStore(private val blob: JsonBlobStore, reporter: Diagnostics
         pinnedDurationMillis = value.optLong(
           "pinnedDurationMillis",
           ComRaidNotification.DEFAULT_PINNED_DURATION_MILLIS
-        )
+        ),
+        actions = LocalNotificationCodec.decodeActions(value.optJSONArray("actions")),
+        sound = value.optString("sound").takeIf { it.isNotBlank() && it != "null" }
       ),
       state = TimerState.valueOf(value.getString("state")),
       targetAtMillis = target,

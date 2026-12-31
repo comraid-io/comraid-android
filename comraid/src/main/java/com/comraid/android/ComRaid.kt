@@ -30,6 +30,7 @@ import com.comraid.android.internal.InMemoryJsonBlobStore
 import com.comraid.android.internal.LiveUpdateDismissal
 import com.comraid.android.internal.LiveUpdateNotifier
 import com.comraid.android.internal.LiveUpdateReports
+import com.comraid.android.internal.LocalNotifications
 import com.comraid.android.internal.LocalSchedules
 import com.comraid.android.internal.MessageListenerRegistry
 import com.comraid.android.internal.MobileApiClient
@@ -814,9 +815,34 @@ public object ComRaid {
   }
 
   /**
+   * Posts a Local notification immediately. Reusing [ComRaidNotification.id] replaces the shown
+   * notification for that id and cancels any pending schedule with the same id.
+   *
+   * @throws ComRaidException.InvalidSchedule if id, title, body, or actions are invalid, or a
+   *   pinned duration is out of range.
+   */
+  public fun presentLocalNotification(notification: ComRaidNotification) {
+    val current = requireRuntime()
+    val ctx = applicationContext ?: throw ComRaidException.NotConfigured()
+    LocalSchedules.validateContent(notification)
+    if (notification.pinned &&
+      notification.pinnedDurationMillis !in 1..ComRaidNotification.MAX_PINNED_DURATION_MILLIS
+    ) {
+      throw ComRaidException.InvalidSchedule("pinnedDurationMillis must be positive and at most 24 hours")
+    }
+    current.scheduler?.cancel(notification.id)
+    current.scheduleStore?.remove(notification.id)
+    val configuration = current.configuration
+    NotificationChannels.ensureDefault(ctx, configuration)
+    val channelId = notification.channelId ?: configuration.defaultChannelId
+    LocalNotifications.showDue(ctx, notification, channelId, configuration.smallIconResourceId, clock())
+  }
+
+  /**
    * Schedules a Local notification. It survives a restart.
    *
-   * @throws ComRaidException.InvalidSchedule if the time is not in the future, or a pinned duration is out of range.
+   * @throws ComRaidException.InvalidSchedule if id, title, body, or actions are invalid, the time is
+   *   not in the future, or a pinned duration is out of range.
    * @throws ComRaidException.ExactAlarmUnavailable if an exact time is required but not allowed.
    */
   public fun schedule(request: ComRaidScheduleRequest): ComRaidScheduleResult = schedules().schedule(request)

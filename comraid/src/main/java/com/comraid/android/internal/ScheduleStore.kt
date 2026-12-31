@@ -55,6 +55,8 @@ internal class ScheduleStore(private val blob: JsonBlobStore, reporter: Diagnost
     put("data", JSONObject(request.notification.data))
     put("pinned", request.notification.pinned)
     put("pinnedDurationMillis", request.notification.pinnedDurationMillis)
+    put("actions", LocalNotificationCodec.encodeActions(request.notification.actions))
+    put("sound", request.notification.sound)
     put("triggerAtMillis", request.triggerAtMillis)
     put("precision", request.precision.name)
     put("fallbackPolicy", request.fallbackPolicy.name)
@@ -76,7 +78,9 @@ internal class ScheduleStore(private val blob: JsonBlobStore, reporter: Diagnost
         pinnedDurationMillis = value.optLong(
           "pinnedDurationMillis",
           ComRaidNotification.DEFAULT_PINNED_DURATION_MILLIS
-        )
+        ),
+        actions = LocalNotificationCodec.decodeActions(value.optJSONArray("actions")),
+        sound = value.optString("sound").takeIf { it.isNotBlank() && it != "null" }
       ),
       triggerAtMillis = value.getLong("triggerAtMillis"),
       precision = SchedulePrecision.valueOf(value.getString("precision")),

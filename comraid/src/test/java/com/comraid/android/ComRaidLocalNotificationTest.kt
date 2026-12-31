@@ -11,6 +11,7 @@ import com.comraid.android.internal.TimerStore
 import com.comraid.android.internal.TokenProvider
 import com.comraid.android.models.ComRaidException
 import com.comraid.android.models.ComRaidNotification
+import com.comraid.android.models.ComRaidNotificationAction
 import com.comraid.android.models.ComRaidScheduleRequest
 import com.comraid.android.models.ComRaidScheduleResult
 import org.junit.Assert.assertEquals
@@ -92,6 +93,110 @@ class ComRaidLocalNotificationTest {
     )
 
     assertEquals(setOf("a", "b"), ComRaid.pendingSchedules().map { it.notification.id }.toSet())
+  }
+
+  @Test
+  fun schedule_rejects_blank_id_title_or_body() {
+    assertThrows(ComRaidException.InvalidSchedule::class.java) {
+      ComRaid.schedule(
+        ComRaidScheduleRequest(
+          notification = ComRaidNotification(id = "  ", title = "Ping", body = "Soon"),
+          triggerAtMillis = nowMillis + 30_000L
+        )
+      )
+    }
+    assertThrows(ComRaidException.InvalidSchedule::class.java) {
+      ComRaid.schedule(
+        ComRaidScheduleRequest(
+          notification = ComRaidNotification(id = "local-1", title = "", body = "Soon"),
+          triggerAtMillis = nowMillis + 30_000L
+        )
+      )
+    }
+    assertThrows(ComRaidException.InvalidSchedule::class.java) {
+      ComRaid.schedule(
+        ComRaidScheduleRequest(
+          notification = ComRaidNotification(id = "local-1", title = "Ping", body = "   "),
+          triggerAtMillis = nowMillis + 30_000L
+        )
+      )
+    }
+    assertTrue(scheduler.scheduled.isEmpty())
+    assertTrue(ComRaid.pendingSchedules().isEmpty())
+  }
+
+  @Test
+  fun schedule_rejects_invalid_actions() {
+    val trigger = nowMillis + 30_000L
+    fun schedule(actions: List<ComRaidNotificationAction>) {
+      ComRaid.schedule(
+        ComRaidScheduleRequest(
+          notification = ComRaidNotification(id = "local-1", title = "Ping", body = "Soon", actions = actions),
+          triggerAtMillis = trigger
+        )
+      )
+    }
+
+    assertThrows(ComRaidException.InvalidSchedule::class.java) {
+      schedule(
+        listOf(
+          ComRaidNotificationAction("a", "A"),
+          ComRaidNotificationAction("b", "B"),
+          ComRaidNotificationAction("c", "C"),
+          ComRaidNotificationAction("d", "D")
+        )
+      )
+    }
+    assertThrows(ComRaidException.InvalidSchedule::class.java) {
+      schedule(listOf(ComRaidNotificationAction(" ", "Start")))
+    }
+    assertThrows(ComRaidException.InvalidSchedule::class.java) {
+      schedule(listOf(ComRaidNotificationAction("start", "")))
+    }
+    assertThrows(ComRaidException.InvalidSchedule::class.java) {
+      schedule(
+        listOf(
+          ComRaidNotificationAction("start", "Start"),
+          ComRaidNotificationAction("start", "Again")
+        )
+      )
+    }
+    assertTrue(scheduler.scheduled.isEmpty())
+    assertTrue(ComRaid.pendingSchedules().isEmpty())
+  }
+
+  @Test
+  fun schedule_persists_actions_and_sound() {
+    val notification = ComRaidNotification(
+      id = "quiz",
+      title = "Ready",
+      body = "Start the quiz",
+      channelId = "alerts",
+      actions = listOf(ComRaidNotificationAction("START_QUIZ", "Start Quiz", icon = "ic_quiz")),
+      sound = "chime"
+    )
+    ComRaid.schedule(ComRaidScheduleRequest(notification = notification, triggerAtMillis = nowMillis + 30_000L))
+
+    assertEquals(notification, ComRaid.pendingSchedules().single().notification)
+    assertEquals(notification, scheduler.scheduled.single().notification)
+  }
+
+  @Test
+  fun restore_rearms_schedules_with_actions_and_sound() {
+    val notification = ComRaidNotification(
+      id = "quiz",
+      title = "Ready",
+      body = "Start the quiz",
+      actions = listOf(ComRaidNotificationAction("START_QUIZ", "Start Quiz")),
+      sound = "chime"
+    )
+    ComRaid.schedule(ComRaidScheduleRequest(notification = notification, triggerAtMillis = nowMillis + 60_000L))
+    scheduler.scheduled.clear()
+    nowMillis += 5_000L
+
+    ComRaid.restoreForTests()
+
+    assertEquals(notification, scheduler.scheduled.single().notification)
   }
 
   @Test

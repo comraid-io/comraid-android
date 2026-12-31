@@ -64,6 +64,8 @@ internal class ShownStore(private val blob: JsonBlobStore, reporter: Diagnostics
     put("data", JSONObject(notification.data))
     put("pinned", notification.pinned)
     put("pinnedDurationMillis", notification.pinnedDurationMillis)
+    put("actions", LocalNotificationCodec.encodeActions(notification.actions))
+    put("sound", notification.sound)
     put("countdownEndsAt", shown.countdownEndsAt ?: JSONObject.NULL)
     put("expiresAt", shown.expiresAt)
     put("countdownStyle", shown.countdownStyle.name)
@@ -81,7 +83,9 @@ internal class ShownStore(private val blob: JsonBlobStore, reporter: Diagnostics
         channelId = value.optString("channelId").takeIf { it.isNotBlank() && it != "null" },
         data = buildMap { dataObject.keys().forEach { put(it, dataObject.getString(it)) } },
         pinned = value.getBoolean("pinned"),
-        pinnedDurationMillis = value.getLong("pinnedDurationMillis")
+        pinnedDurationMillis = value.getLong("pinnedDurationMillis"),
+        actions = LocalNotificationCodec.decodeActions(value.optJSONArray("actions")),
+        sound = value.optString("sound").takeIf { it.isNotBlank() && it != "null" }
       ),
       countdownEndsAt = if (value.isNull("countdownEndsAt")) null else value.getLong("countdownEndsAt"),
       expiresAt = value.getLong("expiresAt"),

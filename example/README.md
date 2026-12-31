@@ -41,7 +41,8 @@ adb logcat -s ComRaidExample
 The app is written with Jetpack Compose and Material 3. The SDK itself does not depend on Compose.
 A status card shows what works at the moment, and the event log stays at the bottom of every tab.
 
-- **Local** (no server or Firebase needed): show a Local notification and tap it, pin one, run a timer
+- **Local** (no server or Firebase needed): show a Local notification and tap it, show or
+  schedule one with action buttons, pin one, run a timer
   with a Countdown Notification (pause, resume, cancel), and schedule a reminder.
 - **Account** (needs Firebase and a reachable server): request permission, **Register**, **Login** /
   **Logout**, save a user attribute, and opt in or out of push and In-app messages. Buttons stay greyed

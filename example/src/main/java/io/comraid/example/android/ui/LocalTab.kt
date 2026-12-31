@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.comraid.android.ComRaid
 import com.comraid.android.models.ComRaidNotification
+import com.comraid.android.models.ComRaidNotificationAction
 import com.comraid.android.models.ComRaidScheduleRequest
 import com.comraid.android.models.CountdownStyle
 import com.comraid.android.models.FallbackPolicy
@@ -24,10 +25,12 @@ import io.comraid.example.android.ExampleApplication
 private const val TIMER_ID = "example-countdown"
 private const val PINNED_ID = "example-pinned"
 private const val REMINDER_ID = "example-reminder"
+private const val BUTTONS_ID = "example-buttons"
 
 @Composable
 fun LocalTab(activity: Activity, app: ExampleApplication, actions: SampleActions, revision: Int) {
   NotificationCard(activity, actions)
+  ButtonsCard(activity, actions)
   PinnedCard(actions)
   TimerCard(app, actions, revision)
   ReminderCard(app, actions, revision)
@@ -49,6 +52,47 @@ private fun NotificationCard(activity: Activity, actions: SampleActions) {
         EventLog.add(if (shown) "presentNotification: posted" else "presentNotification: needs notification permission")
       }
     }) { Text("Show local notification") }
+  }
+}
+
+/** The same content for "now" and "later". The tap is logged with its actionId in ExampleApplication. */
+private fun quizNotification() = ComRaidNotification(
+  id = BUTTONS_ID,
+  title = "Daily quiz",
+  body = "Ten questions are waiting",
+  data = mapOf("quiz_id" to "42"),
+  actions = listOf(
+    ComRaidNotificationAction(id = "start_quiz", text = "Start quiz"),
+    ComRaidNotificationAction(id = "later", text = "Later")
+  )
+)
+
+@Composable
+private fun ButtonsCard(activity: Activity, actions: SampleActions) {
+  SectionCard("Action buttons", "Tap the notification or a button: the event log shows which one.") {
+    ButtonRow {
+      Button(onClick = {
+        actions.run("presentLocalNotification") {
+          ComRaid.presentLocalNotification(quizNotification())
+          val shown = ComRaid.capabilities(activity).notificationsEnabled
+          EventLog.add("presentLocalNotification: " + if (shown) "posted" else "needs notification permission")
+        }
+      }) { Text("Show with buttons") }
+      OutlinedButton(onClick = {
+        actions.run("schedule") {
+          ComRaid.schedule(
+            ComRaidScheduleRequest(notification = quizNotification(), triggerAtMillis = System.currentTimeMillis() + 10_000L)
+          )
+          EventLog.add("schedule: with buttons in about 10 seconds")
+        }
+      }) { Text("Schedule (10 s)") }
+      OutlinedButton(onClick = {
+        actions.run("cancel") {
+          ComRaid.cancel(BUTTONS_ID)
+          EventLog.add("cancel: notification with buttons removed")
+        }
+      }) { Text("Remove") }
+    }
   }
 }
 

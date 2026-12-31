@@ -41,7 +41,8 @@ android {
   }
 
   testOptions {
-    unitTests.isIncludeAndroidResources = false
+    // Local-notification sound tests resolve host res/raw files through getIdentifier.
+    unitTests.isIncludeAndroidResources = true
   }
 
   publishing {
