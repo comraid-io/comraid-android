@@ -47,6 +47,9 @@ A status card shows what works at the moment, and the event log stays at the bot
 - **Account** (needs Firebase and a reachable server): request permission, **Register**, **Login** /
   **Logout**, save a user attribute, and opt in or out of push and In-app messages. Buttons stay greyed
   out until the step before them has succeeded.
+- **Notification permission**: the SDK reports it to ComRaid on **Register**, after **Request permission**, and when
+  the app comes back to the front after a change in Settings. The Dashboard shows it on the Contact's Endpoint.
+  **Report permission** is for apps that show their own prompt.
 - **Diagnostics**: consent, the reporting switch and the log level. SDK failures appear in the event log.
 
 Open a deep link from the shell:
