@@ -41,6 +41,14 @@ private fun RegisterCard(activity: Activity, state: SampleState, actions: Sample
           }
         }
       }) { Text("Request permission") }
+      // requestPermission reports the answer by itself. This is for apps that show their own prompt.
+      OutlinedButton(onClick = {
+        actions.run("reportNotificationPermission") {
+          ComRaid.reportNotificationPermission()
+          val allowed = ComRaid.capabilities(activity).notificationsEnabled
+          EventLog.add("reportNotificationPermission: allowed=$allowed" + if (state.registered) "" else " (register first)")
+        }
+      }) { Text("Report permission") }
       OutlinedButton(onClick = {
         actions.run("register") {
           EventLog.add("register: started")
