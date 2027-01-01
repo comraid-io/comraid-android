@@ -3,6 +3,10 @@
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
   <application>
+    <provider
+      android:name=".internal.ComraidInitProvider"
+      android:authorities="${applicationId}.comraid-init"
+      android:exported="false" />
     <activity
       android:name=".internal.ComraidNotificationOpenActivity"
       android:exported="false"

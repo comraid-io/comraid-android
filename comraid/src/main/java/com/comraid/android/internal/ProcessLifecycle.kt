@@ -6,7 +6,7 @@ import android.content.Context
 import android.os.Bundle
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Watches the host's Activities. Registers once per process, however often the SDK is configured. */
+/** Watches the host's Activities. Registers once per process, however often it is asked to. */
 internal class ProcessLifecycle(
   private val onForeground: () -> Unit,
   private val onBackground: () -> Unit,
@@ -15,13 +15,17 @@ internal class ProcessLifecycle(
 ) {
   private val registered = AtomicBoolean(false)
 
+  @Volatile private var tracker: ForegroundCounter? = null
+
+  /** True when an Activity was on screen at the last lifecycle event seen since [register]. */
+  val isForeground: Boolean get() = tracker?.isForeground == true
+
   fun register(appContext: Context) {
     if (!registered.compareAndSet(false, true)) return
     val application = appContext as? Application ?: return
+    val tracker = ForegroundCounter(onForeground, onBackground).also { tracker = it }
     application.registerActivityLifecycleCallbacks(
       object : Application.ActivityLifecycleCallbacks {
-        private val tracker = ForegroundCounter(onForeground, onBackground)
-
         override fun onActivityStarted(activity: Activity) = tracker.started()
 
         override fun onActivityStopped(activity: Activity) = tracker.stopped()
@@ -45,5 +49,6 @@ internal class ProcessLifecycle(
 
   fun reset() {
     registered.set(false)
+    tracker = null
   }
 }

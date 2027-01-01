@@ -61,6 +61,46 @@ class ComRaidPermissionSyncTest {
   }
 
   @Test
+  fun configuring_with_the_app_already_open_reports_the_permission() {
+    ComRaid.resetForTests()
+    store.save(subscriptionId = "sub-1", credential = "cred-1")
+    denyNotifications()
+    ComRaid.watchActivities(context)
+    Robolectric.buildActivity(Activity::class.java).setup()
+
+    configureLate()
+
+    val deadline = System.currentTimeMillis() + 5_000
+    while (sessionPosts().isEmpty() && System.currentTimeMillis() < deadline) Thread.sleep(10)
+    val body = JSONObject(sessionPosts().single().body!!)
+    assertEquals(false, body.getBoolean("notifications_enabled"))
+  }
+
+  @Test
+  fun configuring_before_any_screen_records_no_session() {
+    ComRaid.resetForTests()
+    store.save(subscriptionId = "sub-1", credential = "cred-1")
+    ComRaid.watchActivities(context)
+
+    configureLate()
+    Thread.sleep(200)
+
+    assertTrue(sessionPosts().isEmpty())
+  }
+
+  private fun configureLate() {
+    ComRaid.configureForTests(
+      configuration = ComRaidConfiguration(appId = "cr_app_test", smallIconResourceId = 1),
+      transport = transport,
+      tokenProvider = tokens,
+      subscriptionStore = store,
+      clock = { nowMs },
+      context = context
+    )
+    ComRaid.catchUpWithForegroundForTests(context)
+  }
+
+  @Test
   fun register_sends_authorized_when_notifications_are_enabled() {
     grantNotifications()
     transport.nextResponse = REGISTERED
