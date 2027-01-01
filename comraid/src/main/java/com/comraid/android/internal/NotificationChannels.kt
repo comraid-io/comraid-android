@@ -146,13 +146,15 @@ internal object NotificationChannels {
     else -> null
   }
 
-  /** `android.resource://` URI for a host `res/raw` sound, or null when blank, `default`, or missing. */
+  /**
+   * `android.resource://` URI for a host `res/raw` sound, or null when blank, `default`, or missing.
+   * Uses the resource name: a channel keeps its first sound, and an app update can renumber ids.
+   */
   @SuppressLint("DiscouragedApi") // the sender names the host resource at run time
   fun rawSoundUri(context: Context, sound: String?): Uri? {
     val name = PushPayload.soundResourceName(sound) ?: return null
-    val resId = context.resources.getIdentifier(name, "raw", context.packageName)
-    if (resId == 0) return null
-    return "${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/$resId".toUri()
+    if (context.resources.getIdentifier(name, "raw", context.packageName) == 0) return null
+    return "${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/$name".toUri()
   }
 
   @SuppressLint("InlinedApi") // compile-time constants, safe on API 23

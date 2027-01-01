@@ -364,9 +364,8 @@ class ComRaidLocalNotificationPresentTest {
 
   /** Host `res/raw` URI the SDK applies with [android.app.Notification.Builder.setSound] below Android 8. */
   private fun rawSoundUri(name: String): Uri {
-    val resId = app.resources.getIdentifier(name, "raw", app.packageName)
-    assertTrue("test host must ship res/raw/$name", resId != 0)
-    return Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://${app.packageName}/$resId")
+    assertTrue("test host must ship res/raw/$name", app.resources.getIdentifier(name, "raw", app.packageName) != 0)
+    return Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://${app.packageName}/raw/$name")
   }
 
   private fun tap(pending: PendingIntent) {

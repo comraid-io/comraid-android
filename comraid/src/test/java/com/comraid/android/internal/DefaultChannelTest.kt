@@ -68,6 +68,16 @@ class DefaultChannelTest {
     assertNotNull(manager.getNotificationChannel("comraid.general").sound)
   }
 
+  /** A channel keeps its first sound, but an app update can renumber resource ids. */
+  @Test
+  fun raw_sound_is_saved_by_name_not_by_resource_id() {
+    NotificationChannels.ensureDefault(app, configuration(sound = "chime.wav"))
+    assertEquals(
+      "android.resource://${app.packageName}/raw/chime",
+      manager.getNotificationChannel("comraid.general").sound.toString()
+    )
+  }
+
   @Test
   fun missing_raw_sound_keeps_the_system_notification_sound() {
     NotificationChannels.ensureDefault(app, configuration(sound = "no_such_sound"))
