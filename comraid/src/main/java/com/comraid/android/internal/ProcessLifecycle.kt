@@ -14,6 +14,7 @@ internal class ProcessLifecycle(
   private val onPaused: (Activity) -> Unit
 ) {
   private val registered = AtomicBoolean(false)
+
   @Volatile private var tracker: ForegroundCounter? = null
 
   /** True when an Activity was on screen at the last lifecycle event seen since [register]. */
