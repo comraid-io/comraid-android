@@ -13,6 +13,9 @@
 
 ### Fixed
 
+- **The SDK recovers after your server detaches a device.** Before, `login()` and `logout()` failed on that phone until the app called `register()`. Now `login()` registers a fresh Subscription and tries once more, `logout()` counts as logged out, and the next session on app open registers a fresh anonymous Subscription. The previous user is never logged back in.
+- **The stored user is cleared whenever registering returns a different Subscription**, because a new one starts out anonymous. `setAttributes` then reports that nobody is logged in instead of being refused by the server.
+- **A permission report that gets a new Subscription back now keeps it**, instead of dropping its credential.
 - **Custom sounds survive app updates.** A channel's sound was saved by resource number, which can change when the app is updated, so a Category could play the wrong sound or none. It is now saved by name. Channels already created on a device keep the old value until the app is reinstalled or the Category is replaced.
 
 ### Removed

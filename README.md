@@ -178,6 +178,8 @@ Records that a JS background message handler is registered (React Native). Does 
 
 Binds the current Subscription to a known Contact (`external_user_id`). Optional Identity verification JWT from your backend. Persists the External user ID with the Subscription id and credential so `setAttributes` works after an app restart.
 
+If your server detached this device (`DELETE /contacts/{external_user_id}/endpoints` or `DELETE /endpoints/{endpoint_id}`), the SDK registers a fresh Subscription and tries the login once more.
+
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `externalUserId` | `String` | Non-blank External user ID. |
@@ -187,7 +189,7 @@ Binds the current Subscription to a known Contact (`external_user_id`). Optional
 
 #### `logout()`
 
-Makes the Subscription **Inactive** and clears its server credential. Clears the persisted Subscription id, credential, and External user ID, then immediately registers a fresh Subscription on a new Anonymous contact. Mobile routes refuse the old row with `401 unauthorized` or `409 subscription_inactive`.
+Makes the Subscription **Inactive** and clears its server credential. Clears the persisted Subscription id, credential, and External user ID, then immediately registers a fresh Subscription on a new Anonymous contact. Mobile routes refuse the old row with `401 unauthorized` or `409 subscription_inactive`. Also works when your server already detached this device.
 
 **Returns:** `Unit`.
 
@@ -232,6 +234,9 @@ On `register` and on each eligible foreground the SDK sends:
 
 Foreground session POSTs are debounced (~30 minutes since last background) so brief
 backgrounding does not inflate `session_count`.
+
+If your server detached this device, the next session call registers a fresh anonymous Subscription. The
+previous user is not logged back in: call `login` again when someone signs in to your app.
 
 #### `setDeviceProperties(properties: DeviceProperties)`
 

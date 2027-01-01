@@ -88,6 +88,9 @@ public object ComRaid {
   private const val PERMISSION_REQUEST_CODE = 24_601
   private val lock = Any()
 
+  // Held while a Subscription the server no longer accepts is replaced, so calls that fail together replace it once.
+  private val recoveryLock = Any()
+
   @Volatile private var runtime: SdkRuntime? = null
 
   // Every caller that asked while a prompt was on screen; all get the one answer. Guarded by [lock].
@@ -615,14 +618,15 @@ public object ComRaid {
         permission = permission
       )
       rememberPermissionSynced(permission)
-      current.subscriptionStore.save(result.subscriptionId, result.credential)
+      storeRegistration(current, result)
       current.sessionTracker.markSessionRecorded()
     }
     notifyTokenRefresh(token)
   }
 
   /**
-   * Links this device to your user. Blocks on the network: call it off the main thread.
+   * Links this device to your user. Blocks on the network: call it off the main thread. If your server
+   * detached this device, a fresh Subscription is registered and the login is tried once more.
    *
    * @param externalUserId your own ID for the user.
    * @param jwt identity token signed by your server, if your ComRaid project verifies identity.
@@ -633,7 +637,14 @@ public object ComRaid {
     val (subscriptionId, credential) = requireSubscription(current)
     require(externalUserId.isNotBlank()) { "external_user_id must not be blank" }
     val trimmed = externalUserId.trim()
-    current.api.login(subscriptionId, credential, trimmed, jwt)
+    try {
+      current.api.login(subscriptionId, credential, trimmed, jwt)
+    } catch (e: ComRaidException.ApiError) {
+      if (!MobileApiClient.isSubscriptionGone(e)) throw e
+      replaceGoneSubscription(credential)
+      val (freshId, freshCredential) = requireSubscription(current)
+      current.api.login(freshId, freshCredential, trimmed, jwt)
+    }
     current.subscriptionStore.setExternalUserId(trimmed)
     // The Contact may change (an anonymous one merging into a known one): let the server decide again.
     current.inApp.reset()
@@ -644,14 +655,21 @@ public object ComRaid {
 
   /**
    * Unlinks your user, then registers a fresh Subscription for this device. Blocks on the network:
-   * call it off the main thread.
+   * call it off the main thread. Also works when your server already detached this device.
    *
    * @throws ComRaidException.NotReady if the device has not registered yet.
    */
   public fun logout() {
     val current = requireRuntime()
     val (subscriptionId, credential) = requireSubscription(current)
-    current.api.logout(subscriptionId, credential)
+    try {
+      current.api.logout(subscriptionId, credential)
+    } catch (e: ComRaidException.ApiError) {
+      if (!MobileApiClient.isSubscriptionGone(e)) throw e
+      // Already unlinked on the server: only the fresh Subscription is left to do.
+      replaceGoneSubscription(credential)
+      return
+    }
     current.subscriptionStore.clear()
     // The next user must not see, or acknowledge, the previous user's messages.
     current.inApp.reset()
@@ -960,7 +978,7 @@ public object ComRaid {
         subscriptionCredential = current.subscriptionStore.credential,
         permission = permission
       )
-      current.subscriptionStore.save(result.subscriptionId, result.credential)
+      storeRegistration(current, result)
       current.sessionTracker.markSessionRecorded()
       rememberPermissionSynced(permission)
     } catch (e: Exception) {
@@ -968,6 +986,34 @@ public object ComRaid {
       throw e
     }
     reporter.success(Operations.REGISTER)
+  }
+
+  /**
+   * Saves what register returned. A Subscription id other than the stored one starts out anonymous, so the
+   * previous user is forgotten here: only the app may link a user again, with [login].
+   */
+  private fun storeRegistration(current: SdkRuntime, result: MobileApiClient.RegisterResult) {
+    val previousId = current.subscriptionStore.subscriptionId
+    if (!previousId.isNullOrBlank() && previousId != result.subscriptionId) {
+      current.subscriptionStore.setExternalUserId(null)
+      synchronized(lock) {
+        runtime = runtime?.copy(externalUserId = null)
+      }
+      // The next user must not see, or acknowledge, the previous user's messages.
+      current.inApp.reset()
+    }
+    current.subscriptionStore.save(result.subscriptionId, result.credential)
+  }
+
+  /**
+   * Registers a fresh Subscription after the server refused [goneCredential]. Local state changes only once
+   * that worked. Does nothing when another call has already replaced it.
+   */
+  private fun replaceGoneSubscription(goneCredential: String) {
+    synchronized(recoveryLock) {
+      if (requireRuntime().subscriptionStore.credential != goneCredential) return
+      registerBlockingInternal()
+    }
   }
 
   private fun diagnostics(): DiagnosticsReporter = Diag.forContext(applicationContext)
@@ -1019,12 +1065,13 @@ public object ComRaid {
         val latest = runtime ?: return@runCatching
         val cred = latest.subscriptionStore.credential ?: return@runCatching
         val permission = currentPermission()
-        latest.api.register(
+        val result = latest.api.register(
           token = latest.tokenProvider.currentToken(),
           properties = resolvedProperties(latest),
           subscriptionCredential = cred,
           permission = permission
         )
+        storeRegistration(latest, result)
         rememberPermissionSynced(permission)
       }
     }
@@ -1069,18 +1116,26 @@ public object ComRaid {
         val cred = latest.subscriptionStore.credential ?: return@runCatching
         val permission = currentPermission()
         if (sessionDue) {
-          latest.api.session(id, cred, resolvedProperties(latest), permission)
+          try {
+            latest.api.session(id, cred, resolvedProperties(latest), permission)
+          } catch (e: ComRaidException.ApiError) {
+            if (!MobileApiClient.isSubscriptionGone(e)) throw e
+            // Registering counts as this foreground's session.
+            replaceGoneSubscription(cred)
+            return@runCatching
+          }
           latest.sessionTracker.markSessionRecorded()
           rememberPermissionSynced(permission)
           reporter.success(Operations.SESSION)
         } else if (permissionChangedSinceLastSync()) {
           val token = latest.tokenProvider.currentToken()
-          latest.api.register(
+          val result = latest.api.register(
             token = token,
             properties = resolvedProperties(latest),
             subscriptionCredential = cred,
             permission = permission
           )
+          storeRegistration(latest, result)
           rememberPermissionSynced(permission)
         }
       }.onFailure {
