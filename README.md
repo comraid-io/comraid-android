@@ -51,7 +51,7 @@ Stores App ID / API base URL, creates the default channel, starts a background s
 
 ```kotlin
 val configuration = ComRaidConfiguration.Builder("cr_app_your_id", R.drawable.ic_notification)
-  .displayForegroundNotifications(false)
+  .displayForegroundNotifications(true)
   .accentColor(0xFF3366FF.toInt())
   .build()
 ComRaid.configure(applicationContext, configuration)
@@ -166,7 +166,25 @@ Removes a shown push from the notification shade. `id` is the receive event's `d
 
 **Returns:** `Unit`. Requires prior `configure`.
 
-`ComRaidConfiguration.displayForegroundNotifications` (default `true`) controls whether non–data-only alerts are shown by the SDK in the foreground; set `false` to handle alerts only via receive listeners.
+#### `addForegroundMessageListener(listener: RemoteMessageListener)`
+
+Runs only while the app is open. Once you add it, you decide what to show: call `presentNotification`, show your own UI, or do nothing. `ComRaidConfiguration.displayForegroundNotifications` overrides that:
+
+| `displayForegroundNotifications` | No foreground listener | With a foreground listener |
+|---|---|---|
+| Not set (`null`, default) | Shows | Your listener decides |
+| `true` | Shows | Shows, and your listener runs |
+| `false` | Hidden | Hidden, and your listener runs |
+
+- `presentNotification` and Local notifications show whatever the setting is. Showing the same Delivery twice leaves one Notification.
+- A Data-only Notification never shows by itself. It reaches your listener, which can show it.
+- A Notification your listener ignores still counts as Delivered. If you show your own UI, report a tap with `acknowledgeOpened`.
+- Removing your last foreground listener brings automatic display back.
+- Pushes that arrive while the app is closed or in the background are not affected.
+
+SDK wrappers pass `isHandler = false` for a listener that only forwards events.
+
+**Returns:** `Unit`. Remove it with `removeForegroundMessageListener`.
 
 #### `setBackgroundHandlerRegistered(registered: Boolean)`
 

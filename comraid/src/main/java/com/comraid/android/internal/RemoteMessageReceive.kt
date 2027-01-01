@@ -22,6 +22,8 @@ internal object RemoteMessageReceive {
     // Reported once per message: push_receive covers the hand-off (durable ACK + listeners),
     // push_display covers drawing the notification, so one failure is never counted twice.
     val reporter = Diag.forContext(context)
+    // Read before the handlers run: one that adds or removes a handler only affects the next push.
+    val hasForegroundHandler = ComRaid.hasForegroundHandler()
     try {
       // Delivered ≠ opened: never auto-ACK opened on receive (ADR 0006).
       ComRaid.notifyMessageReceived(data, appInForeground = appInForeground)
@@ -34,7 +36,8 @@ internal object RemoteMessageReceive {
       data = data,
       hasFcmNotificationBlock = hasFcmNotificationBlock,
       appInForeground = appInForeground,
-      displayForegroundNotifications = helpers.configuration.displayForegroundNotifications
+      displayForegroundNotifications = helpers.configuration.displayForegroundNotifications,
+      hasForegroundHandler = hasForegroundHandler
     )
     // Draw first, then report: delivered means a person could see it. A push that cannot be drawn
     // (notifications off, channel switched off) is not reported delivered. One that is deliberately

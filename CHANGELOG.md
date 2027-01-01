@@ -4,6 +4,8 @@
 
 ### Changed
 
+- **A foreground message listener now decides what shows while the app is open.** If your app calls `addForegroundMessageListener` and does not set `displayForegroundNotifications`, pushes no longer show by themselves while the app is open: call `presentNotification` in the listener, or set `displayForegroundNotifications` to `true` to keep the old behaviour. Apps without a foreground listener, and pushes that arrive in the background, are not affected.
+- `ComRaidConfiguration.displayForegroundNotifications` is now `Boolean?`, where `null` (the default) means not set. Code that passes `true` or `false` compiles as before.
 - **The default channel is heads-up.** `comraid.general` is now created at high importance, so Notifications without a Category show as banners. Existing installs keep the importance their channel already has: Android does not let an app raise it.
 
 ### Added

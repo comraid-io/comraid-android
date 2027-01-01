@@ -5,6 +5,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.media.AudioAttributes
 import android.os.Build
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import com.comraid.android.ComRaid
 import com.comraid.android.ComRaidConfiguration
@@ -22,6 +25,11 @@ class ExampleApplication : Application() {
 
   var firebaseConfigured = false
     private set
+
+  /** The push shown in the example's own popup, or null. */
+  var popup by mutableStateOf<RemoteMessageEvent?>(null)
+
+  val foregroundHandler = ForegroundHandler(showPopup = { popup = it })
 
   private val openedDeliveries = mutableSetOf<String>()
 
@@ -45,17 +53,23 @@ class ExampleApplication : Application() {
       val line = "${event.operation}: ${event.errorClass}" + (event.httpStatus?.let { " (HTTP $it)" } ?: "")
       EventLog.add("SDK failure: $line")
     }
-    ComRaid.configure(
-      this,
-      ComRaidConfiguration(
-        appId = appId,
-        apiBaseUrl = BuildConfig.COMRAID_API_BASE_URL,
-        smallIconResourceId = R.drawable.ic_notification
-      )
-    )
+    configureComRaid()
     comraidConfigured = true
     createChimeChannel()
     EventLog.add("configure: ${BuildConfig.COMRAID_API_BASE_URL}")
+  }
+
+  /** Called at launch, and again when the setting changes on the Local tab. A real app calls configure once. */
+  fun configureComRaid() {
+    ComRaid.configure(
+      this,
+      ComRaidConfiguration(
+        appId = BuildConfig.COMRAID_APP_ID,
+        apiBaseUrl = BuildConfig.COMRAID_API_BASE_URL,
+        smallIconResourceId = R.drawable.ic_notification,
+        displayForegroundNotifications = SampleState(this).displayForeground
+      )
+    )
   }
 
   /** Android 8+ takes the sound from the channel. For pushes, a Category with the sound `chime` makes one. */
@@ -72,9 +86,7 @@ class ExampleApplication : Application() {
 
   private fun addListeners() {
     ComRaid.addNotificationOpenedListener { onOpened(it) }
-    ComRaid.addForegroundMessageListener {
-      EventLog.add("received (foreground): title=${it.title} data=${it.data}")
-    }
+    foregroundHandler.apply(SampleState(this).foregroundChoice)
     ComRaid.addBackgroundMessageListener {
       EventLog.add("received (background): title=${it.title} data=${it.data}")
     }

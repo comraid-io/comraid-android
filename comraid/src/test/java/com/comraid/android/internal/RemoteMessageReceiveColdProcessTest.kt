@@ -167,7 +167,7 @@ class RemoteMessageReceiveColdProcessTest {
     val loaded = SdkConfigStore(context).load()!!
     assertEquals("cr_app_persisted", loaded.appId)
     assertEquals("https://api.example.com", loaded.apiBaseUrl)
-    assertFalse(loaded.displayForegroundNotifications)
+    assertEquals(false, loaded.displayForegroundNotifications)
   }
 
   private class InMemoryAckQueueStore : AckQueueStore {

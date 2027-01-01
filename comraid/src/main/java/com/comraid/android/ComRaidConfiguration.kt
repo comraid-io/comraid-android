@@ -15,7 +15,13 @@ public class ComRaidConfiguration(
 
   public val smallIconResourceId: Int,
 
-  public val displayForegroundNotifications: Boolean = true,
+  /**
+   * Whether a push shows by itself while the app is open. Not set (`null`, the default): it shows,
+   * unless the app added a foreground message listener, which then decides what to show.
+   * `true` always shows it, `false` never does. `presentNotification`, Local notifications and
+   * pushes that arrive while the app is not open ignore this setting.
+   */
+  public val displayForegroundNotifications: Boolean? = null,
 
   /** Optional ARGB accent color for SDK-drawn notifications (small icon and action tint). */
   public val accentColor: Int? = null,
@@ -74,7 +80,7 @@ public class ComRaidConfiguration(
     private var apiBaseUrl: String = DEFAULT_API_BASE_URL
     private var defaultChannelId: String = "comraid.general"
     private var defaultChannelName: String = "General"
-    private var displayForegroundNotifications: Boolean = true
+    private var displayForegroundNotifications: Boolean? = null
     private var accentColor: Int? = null
     private var defaultChannelImportance: String = DEFAULT_CHANNEL_IMPORTANCE
     private var defaultChannelSound: String = DEFAULT_CHANNEL_SOUND
@@ -82,7 +88,7 @@ public class ComRaidConfiguration(
     public fun apiBaseUrl(value: String): Builder = apply { apiBaseUrl = value }
     public fun defaultChannelId(value: String): Builder = apply { defaultChannelId = value }
     public fun defaultChannelName(value: String): Builder = apply { defaultChannelName = value }
-    public fun displayForegroundNotifications(value: Boolean): Builder = apply { displayForegroundNotifications = value }
+    public fun displayForegroundNotifications(value: Boolean?): Builder = apply { displayForegroundNotifications = value }
     public fun accentColor(value: Int?): Builder = apply { accentColor = value }
     public fun defaultChannelImportance(value: String): Builder = apply { defaultChannelImportance = value }
     public fun defaultChannelSound(value: String): Builder = apply { defaultChannelSound = value }
