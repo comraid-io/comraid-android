@@ -30,6 +30,7 @@ private const val BUTTONS_ID = "example-buttons"
 @Composable
 fun LocalTab(activity: Activity, app: ExampleApplication, actions: SampleActions, revision: Int) {
   NotificationCard(activity, actions)
+  ImageAndSoundCard(activity, actions)
   ButtonsCard(activity, actions)
   PinnedCard(actions)
   TimerCard(app, actions, revision)
@@ -52,6 +53,28 @@ private fun NotificationCard(activity: Activity, actions: SampleActions) {
         EventLog.add(if (shown) "presentNotification: posted" else "presentNotification: needs notification permission")
       }
     }) { Text("Show local notification") }
+  }
+}
+
+@Composable
+private fun ImageAndSoundCard(activity: Activity, actions: SampleActions) {
+  SectionCard("Image and sound", "Shows a picture and plays res/raw/chime. The picture needs internet access.") {
+    Button(onClick = {
+      actions.run("presentNotification") {
+        ComRaid.presentNotification(
+          mapOf(
+            "cr_title" to "Image and chime",
+            "cr_body" to "Expand to see the picture",
+            "cr_image_url" to "https://comraid.io/og.png",
+            // The channel's sound on Android 8 and later, cr_sound on older versions.
+            "cr_android_channel_id" to ExampleApplication.CHIME_CHANNEL_ID,
+            "cr_sound" to "chime"
+          )
+        )
+        val shown = ComRaid.capabilities(activity).notificationsEnabled
+        EventLog.add("image and chime: " + if (shown) "posted" else "needs notification permission")
+      }
+    }) { Text("Show with image and chime") }
   }
 }
 

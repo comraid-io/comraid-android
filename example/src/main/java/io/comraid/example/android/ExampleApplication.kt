@@ -1,6 +1,11 @@
 package io.comraid.example.android
 
 import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.media.AudioAttributes
+import android.os.Build
+import androidx.core.net.toUri
 import com.comraid.android.ComRaid
 import com.comraid.android.ComRaidConfiguration
 import com.comraid.android.ComRaidDiagnostics
@@ -49,7 +54,20 @@ class ExampleApplication : Application() {
       )
     )
     comraidConfigured = true
+    createChimeChannel()
     EventLog.add("configure: ${BuildConfig.COMRAID_API_BASE_URL}")
+  }
+
+  /** Android 8+ takes the sound from the channel. For pushes, a Category with the sound `chime` makes one. */
+  private fun createChimeChannel() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    val channel = NotificationChannel(CHIME_CHANNEL_ID, "Chime", NotificationManager.IMPORTANCE_HIGH)
+    // By name: the number behind R.raw.chime can change in an update, but a channel keeps its first sound.
+    channel.setSound(
+      "android.resource://$packageName/raw/chime".toUri(),
+      AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build()
+    )
+    getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
   }
 
   private fun addListeners() {
@@ -90,5 +108,9 @@ class ExampleApplication : Application() {
   /** The SDK never opens links itself. A real app would navigate to a screen here. */
   fun route(deepLink: String) {
     EventLog.add("route deep link: $deepLink")
+  }
+
+  companion object {
+    const val CHIME_CHANNEL_ID = "example-chime"
   }
 }
