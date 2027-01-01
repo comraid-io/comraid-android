@@ -57,6 +57,25 @@ The app bundles a sound, `res/raw/chime.wav`. To hear it on a push, create a Cat
 set to **Custom** and the name `chime`, then send in that Category. Android 8 and later ignores a sound set on the
 Notification itself, and keeps a Category's first sound until the app is reinstalled.
 
+## Detach a phone from your server
+
+See what happens when your server removes a user's devices:
+
+1. **Register**, then **Login** as `asha`.
+2. Detach the user with a Secret API key:
+
+   ```bash
+   curl -X DELETE "$COMRAID_API/contacts/asha/endpoints" -H "Authorization: Bearer $COMRAID_API_KEY"
+   ```
+
+3. **Login** as `ravi`. It works without registering again: the SDK notices the old Subscription is gone and
+   registers a fresh one. **Logout** works too, and so does closing and reopening the app. Nobody is logged back in as `asha`.
+
+After reopening, the app still says it is logged in as `asha`: that is the example's own note, and the SDK does not
+tell the app about a detach. **Save attribute** then fails until you log in again.
+
+## Deep link
+
 Open a deep link from the shell:
 
 ```bash

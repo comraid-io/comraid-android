@@ -148,6 +148,7 @@ class ComRaidPermissionSyncTest {
   fun permission_prompt_deny_reports_denied_when_subscription_exists() {
     denyNotifications()
     store.save(subscriptionId = "sub-1", credential = "cred-1")
+    transport.nextResponse = REFRESHED
     val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
     val results = mutableListOf<Boolean>()
 
@@ -172,7 +173,7 @@ class ComRaidPermissionSyncTest {
   fun report_notification_permission_sends_fields_without_registering() {
     grantNotifications()
     store.save(subscriptionId = "sub-1", credential = "cred-1")
-    transport.nextResponse = REGISTERED
+    transport.nextResponse = REFRESHED
 
     ComRaid.reportNotificationPermission()
     awaitPermissionReport()
@@ -292,6 +293,9 @@ class ComRaidPermissionSyncTest {
   }
 
   private companion object {
+    /** What the server answers when the stored credential still holds the Subscription. */
+    val REFRESHED = HttpResponse(200, """{"subscription_id":"sub-1","anonymous":false}""")
+
     val REGISTERED = HttpResponse(
       201,
       """{"subscription_id":"sub-new","subscription_credential":"cred-new","channel":"push","anonymous":true,"platform":"android","provider":"fcm"}"""

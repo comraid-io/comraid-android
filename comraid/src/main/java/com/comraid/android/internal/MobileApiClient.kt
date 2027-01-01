@@ -220,12 +220,30 @@ internal class MobileApiClient(private val appId: String, private val transport:
         JSONObject(response.body).optJSONObject("error")?.optString("message")
       }.getOrNull()?.takeIf { it.isNotBlank() }
         ?: "HTTP ${response.statusCode}"
-      val outcome = HttpOutcome.fromStatus(response.statusCode)
+      val outcome = HttpOutcome.fromResponse(response)
       throw ComRaidException.ApiError(
         message,
         response.statusCode,
-        outcome.errorClass ?: ErrorClassifier.classifyHttp(response.statusCode)
+        outcome.errorClass ?: ErrorClassifier.classifyHttp(response.statusCode),
+        outcome.serverErrorCode
       )
+    }
+  }
+
+  companion object {
+    /**
+     * Whether a call that sent the Subscription credential failed because that Subscription is no longer
+     * Active, for example after your server detached this device. Identity verification errors (`jwt_*`)
+     * and refusals (403) are not this case.
+     */
+    fun isSubscriptionGone(error: Throwable): Boolean {
+      if (error !is ComRaidException.ApiError) return false
+      return when (error.httpStatus) {
+        401 -> error.serverCode == "unauthorized"
+        404 -> error.serverCode == "not_found"
+        409 -> error.serverCode == "subscription_inactive"
+        else -> false
+      }
     }
   }
 

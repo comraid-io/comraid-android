@@ -22,9 +22,14 @@ public abstract class ComRaidException internal constructor(message: String) : I
     internal var errorClass: String? = null
       private set
 
-    internal constructor(message: String, httpStatus: Int?, errorClass: String?) : this(message) {
+    /** `error.code` of the server's answer, when it sent one. SDK-internal. */
+    internal var serverCode: String? = null
+      private set
+
+    internal constructor(message: String, httpStatus: Int?, errorClass: String?, serverCode: String? = null) : this(message) {
       this.httpStatus = httpStatus
       this.errorClass = errorClass
+      this.serverCode = serverCode
     }
   }
 }
