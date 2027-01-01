@@ -167,8 +167,29 @@ public object ComRaid {
         )
       )
     }
-    lifecycle.register(appContext)
+    catchUpWithForeground(appContext)
     ackQueue.flushAsync()
+  }
+
+  /** Starts watching Activities at process start, so a later [configure] knows what is on screen. */
+  internal fun watchActivities(appContext: Context) {
+    lifecycle.register(appContext)
+  }
+
+  /**
+   * A host may configure after its first screen is already open (React Native does, from JavaScript).
+   * No further lifecycle event arrives then, so run the foreground work now.
+   */
+  private fun catchUpWithForeground(appContext: Context) {
+    val alreadyInFront = lifecycle.isForeground
+    lifecycle.register(appContext)
+    if (alreadyInFront) SdkExecutors.postMain { onAppForeground(async = true) }
+  }
+
+  /** Test seam: the step [configure] ends with, for [configureForTests]. */
+  @VisibleForTesting
+  internal fun catchUpWithForegroundForTests(context: Context) {
+    catchUpWithForeground(context.applicationContext)
   }
 
   /**

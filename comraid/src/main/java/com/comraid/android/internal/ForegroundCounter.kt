@@ -7,6 +7,9 @@ package com.comraid.android.internal
 internal class ForegroundCounter(private val onForeground: () -> Unit, private val onBackground: () -> Unit) {
   private var count = 0
 
+  val isForeground: Boolean
+    @Synchronized get() = count > 0
+
   @Synchronized
   fun started() {
     if (count++ == 0) onForeground()
