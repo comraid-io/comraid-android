@@ -21,7 +21,12 @@ internal class SdkConfigStore(context: Context) {
       putString(KEY_CHANNEL_IMPORTANCE, configuration.defaultChannelImportance)
       putString(KEY_CHANNEL_SOUND, configuration.defaultChannelSound)
       putInt(KEY_SMALL_ICON, configuration.smallIconResourceId)
-      putBoolean(KEY_DISPLAY_FOREGROUND, configuration.displayForegroundNotifications)
+      val displayForeground = configuration.displayForegroundNotifications
+      if (displayForeground != null) {
+        putBoolean(KEY_DISPLAY_FOREGROUND, displayForeground)
+      } else {
+        remove(KEY_DISPLAY_FOREGROUND)
+      }
       val color = configuration.accentColor
       if (color != null) putInt(KEY_ACCENT_COLOR, color) else remove(KEY_ACCENT_COLOR)
     }
@@ -44,7 +49,11 @@ internal class SdkConfigStore(context: Context) {
       defaultChannelSound = preferences.getString(KEY_CHANNEL_SOUND, null)?.takeIf { it.isNotBlank() }
         ?: defaults.defaultChannelSound,
       smallIconResourceId = icon,
-      displayForegroundNotifications = preferences.getBoolean(KEY_DISPLAY_FOREGROUND, true),
+      displayForegroundNotifications = if (preferences.contains(KEY_DISPLAY_FOREGROUND)) {
+        preferences.getBoolean(KEY_DISPLAY_FOREGROUND, true)
+      } else {
+        null
+      },
       accentColor = if (preferences.contains(KEY_ACCENT_COLOR)) preferences.getInt(KEY_ACCENT_COLOR, 0) else null
     )
   }

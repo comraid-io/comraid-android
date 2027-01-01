@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -36,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.comraid.android.ComRaid
+import com.comraid.android.RemoteMessageEvent
 import io.comraid.example.android.EventLog
 import io.comraid.example.android.ExampleApplication
 import io.comraid.example.android.SampleState
@@ -45,6 +47,7 @@ private enum class Tab(val title: String) { Local("Local"), Account("Account"), 
 @Composable
 fun SampleApp(activity: Activity, app: ExampleApplication, state: SampleState, actions: SampleActions, revision: Int) {
   var tab by rememberSaveable { mutableStateOf(Tab.Local) }
+  app.popup?.let { event -> PushPopup(event, actions, onClose = { app.popup = null }) }
   // One scroll position per tab, so a tab never opens halfway down because of another.
   val scrolls = Tab.entries.associateWith { rememberScrollState() }
   Scaffold(
@@ -82,6 +85,28 @@ fun SampleApp(activity: Activity, app: ExampleApplication, state: SampleState, a
       }
     }
   }
+}
+
+/** The app's own UI for a push. The SDK cannot see a tap here, so the app reports it as opened. */
+@Composable
+private fun PushPopup(event: RemoteMessageEvent, actions: SampleActions, onClose: () -> Unit) {
+  AlertDialog(
+    onDismissRequest = onClose,
+    title = { Text(event.title ?: "New message") },
+    text = { event.body?.let { Text(it) } },
+    confirmButton = {
+      TextButton(onClick = {
+        onClose()
+        actions.run("acknowledgeOpened") {
+          val deliveryId = event.deliveryId ?: return@run
+          val token = event.attributionToken ?: return@run
+          ComRaid.acknowledgeOpened(deliveryId, token)
+          EventLog.add("acknowledgeOpened: from the popup")
+        }
+      }) { Text("Open") }
+    },
+    dismissButton = { TextButton(onClick = onClose) { Text("Close") } }
+  )
 }
 
 @Composable

@@ -21,6 +21,8 @@ import com.comraid.android.models.SchedulePrecision
 import com.comraid.android.models.TimerState
 import io.comraid.example.android.EventLog
 import io.comraid.example.android.ExampleApplication
+import io.comraid.example.android.ForegroundChoice
+import io.comraid.example.android.SampleState
 
 private const val TIMER_ID = "example-countdown"
 private const val PINNED_ID = "example-pinned"
@@ -29,12 +31,40 @@ private const val BUTTONS_ID = "example-buttons"
 
 @Composable
 fun LocalTab(activity: Activity, app: ExampleApplication, actions: SampleActions, revision: Int) {
+  ForegroundCard(app, actions, revision)
   NotificationCard(activity, actions)
   ImageAndSoundCard(activity, actions)
   ButtonsCard(activity, actions)
   PinnedCard(actions)
   TimerCard(app, actions, revision)
   ReminderCard(app, actions, revision)
+}
+
+/** Both choices are about pushes from your server. Local notifications always show. */
+@Composable
+private fun ForegroundCard(app: ExampleApplication, actions: SampleActions, revision: Int) {
+  val state = remember { SampleState(app) }
+  val choice = remember(revision) { state.foregroundChoice }
+  val setting = remember(revision) { state.displayForeground }
+  SectionCard("When a push arrives while the app is open", "Adding a foreground handler lets the app decide what to show.") {
+    Text("Handler")
+    Choices(ForegroundChoice.entries.map { it.label to it }, choice) { picked ->
+      actions.run("foreground handler") {
+        state.foregroundChoice = picked
+        app.foregroundHandler.apply(picked)
+        EventLog.add("foreground handler: ${picked.label}")
+      }
+    }
+    Text("displayForegroundNotifications")
+    // Choices treats null as "nothing selected", so "not set" needs a name of its own.
+    Choices(listOf("Not set" to "null", "true" to "true", "false" to "false"), setting.toString()) { picked ->
+      actions.run("configure") {
+        state.displayForeground = picked.toBooleanStrictOrNull()
+        app.configureComRaid()
+        EventLog.add("displayForegroundNotifications: " + if (picked == "null") "not set" else picked)
+      }
+    }
+  }
 }
 
 @Composable

@@ -5,7 +5,8 @@ package com.comraid.android.internal
  *
  * - Data-only Notifications never auto-draw (ADR 0006); apps use [com.comraid.android.ComRaid.presentNotification].
  * - Non–data-only alerts are presented by the SDK (ADR 0014): FCM sends data messages only.
- * - Non–data-only alerts show in the foreground by default; hosts may opt out via configuration.
+ * - In the foreground, `displayForegroundNotifications` decides when it is set. When it is not, the
+ *   Notification shows unless the app has a foreground handler, which then decides what to show.
  * - Background FCM notification-block messages (legacy / non-ComRaid) are drawn by the OS; do not double-draw.
  */
 internal object RemoteDisplayPolicy {
@@ -13,12 +14,13 @@ internal object RemoteDisplayPolicy {
     data: Map<String, String>,
     hasFcmNotificationBlock: Boolean,
     appInForeground: Boolean,
-    displayForegroundNotifications: Boolean
+    displayForegroundNotifications: Boolean?,
+    hasForegroundHandler: Boolean = false
   ): Boolean {
     if (PushPayload.isDataOnly(data)) return false
     if (PushPayload.display(data).title.isBlank()) return false
 
-    if (appInForeground && !displayForegroundNotifications) return false
+    if (appInForeground && !(displayForegroundNotifications ?: !hasForegroundHandler)) return false
 
     // Legacy / non-ComRaid: OS owns notification-block presentation in the background.
     if (!appInForeground && hasFcmNotificationBlock) return false

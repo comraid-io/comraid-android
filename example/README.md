@@ -45,6 +45,9 @@ A status card shows what works at the moment, and the event log stays at the bot
   picture and the bundled chime, show or
   schedule one with action buttons, pin one, run a timer
   with a Countdown Notification (pause, resume, cancel), and schedule a reminder.
+- **When a push arrives while the app is open** (Local tab): choose what the example's foreground handler does (none,
+  show it, its own popup, a Local notification, or ignore it) and the value of `displayForegroundNotifications`, then
+  send a push. With no handler the push shows by itself; with one, only the handler or the value `true` shows it.
 - **Account** (needs Firebase and a reachable server): request permission, **Register**, **Login** /
   **Logout**, save a user attribute, and opt in or out of push and In-app messages. Buttons stay greyed
   out until the step before them has succeeded.

@@ -296,14 +296,27 @@ public object ComRaid {
     return requireRuntime().tokenProvider.currentToken()
   }
 
-  /** Listens for pushes that arrive while the app is in front. Adding the same listener twice does nothing. */
+  /**
+   * Runs only while the app is open. Once you add it, you decide what to show: call
+   * [presentNotification], show your own UI, or do nothing. To keep pushes showing by themselves as
+   * well, set `displayForegroundNotifications` to `true`. Adding the same listener twice does nothing.
+   */
   public fun addForegroundMessageListener(listener: RemoteMessageListener) {
-    listeners.foreground.addIfAbsent(listener)
+    addForegroundMessageListener(listener, isHandler = true)
+  }
+
+  /**
+   * For SDK wrappers such as React Native, which stay attached to forward events. With [isHandler]
+   * `false` the listener gets the same events but does not stop pushes from showing by themselves.
+   * Call it again with the same listener to change [isHandler].
+   */
+  public fun addForegroundMessageListener(listener: RemoteMessageListener, isHandler: Boolean) {
+    listeners.addForeground(listener, isHandler)
   }
 
   /** Removes a listener added with [addForegroundMessageListener]. */
   public fun removeForegroundMessageListener(listener: RemoteMessageListener) {
-    listeners.foreground.remove(listener)
+    listeners.removeForeground(listener)
   }
 
   /** Listens for pushes that arrive while the app is not in front. Adding the same listener twice does nothing. */
@@ -424,6 +437,8 @@ public object ComRaid {
   public fun presentNotification(data: Map<String, String>) {
     presentNotification(RemoteMessageMapper.toEvent(data))
   }
+
+  internal fun hasForegroundHandler(): Boolean = listeners.hasForegroundHandler
 
   internal fun notifyMessageReceived(data: Map<String, String>, appInForeground: Boolean) {
     listeners.deliverReceived(RemoteMessageMapper.toEvent(data), appInForeground)

@@ -5,6 +5,7 @@ public final class com/comraid/android/ComRaid {
 	public static synthetic fun acknowledgeOpened$default (Lcom/comraid/android/ComRaid;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Z
 	public final fun addBackgroundMessageListener (Lcom/comraid/android/listeners/RemoteMessageListener;)V
 	public final fun addForegroundMessageListener (Lcom/comraid/android/listeners/RemoteMessageListener;)V
+	public final fun addForegroundMessageListener (Lcom/comraid/android/listeners/RemoteMessageListener;Z)V
 	public final fun addInAppMessageListener (Lcom/comraid/android/listeners/InAppMessageListener;)V
 	public final fun addNotificationOpenedListener (Lcom/comraid/android/listeners/RemoteMessageListener;)V
 	public final fun addTokenRefreshListener (Lcom/comraid/android/listeners/TokenRefreshListener;)V
@@ -67,8 +68,8 @@ public final class com/comraid/android/ComRaid {
 public final class com/comraid/android/ComRaidConfiguration {
 	public static final field Companion Lcom/comraid/android/ComRaidConfiguration$Companion;
 	public static final field DEFAULT_API_BASE_URL Ljava/lang/String;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZLjava/lang/Integer;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZLjava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAccentColor ()Ljava/lang/Integer;
 	public final fun getApiBaseUrl ()Ljava/lang/String;
@@ -77,7 +78,7 @@ public final class com/comraid/android/ComRaidConfiguration {
 	public final fun getDefaultChannelImportance ()Ljava/lang/String;
 	public final fun getDefaultChannelName ()Ljava/lang/String;
 	public final fun getDefaultChannelSound ()Ljava/lang/String;
-	public final fun getDisplayForegroundNotifications ()Z
+	public final fun getDisplayForegroundNotifications ()Ljava/lang/Boolean;
 	public final fun getSmallIconResourceId ()I
 	public fun hashCode ()I
 	public final fun toBuilder ()Lcom/comraid/android/ComRaidConfiguration$Builder;
@@ -93,7 +94,7 @@ public final class com/comraid/android/ComRaidConfiguration$Builder {
 	public final fun defaultChannelImportance (Ljava/lang/String;)Lcom/comraid/android/ComRaidConfiguration$Builder;
 	public final fun defaultChannelName (Ljava/lang/String;)Lcom/comraid/android/ComRaidConfiguration$Builder;
 	public final fun defaultChannelSound (Ljava/lang/String;)Lcom/comraid/android/ComRaidConfiguration$Builder;
-	public final fun displayForegroundNotifications (Z)Lcom/comraid/android/ComRaidConfiguration$Builder;
+	public final fun displayForegroundNotifications (Ljava/lang/Boolean;)Lcom/comraid/android/ComRaidConfiguration$Builder;
 }
 
 public final class com/comraid/android/ComRaidConfiguration$Companion {

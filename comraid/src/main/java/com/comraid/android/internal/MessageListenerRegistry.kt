@@ -12,9 +12,25 @@ internal class MessageListenerRegistry {
   val opened = CopyOnWriteArrayList<RemoteMessageListener>()
   val tokenRefresh = CopyOnWriteArrayList<TokenRefreshListener>()
 
+  private val wrapperForeground = CopyOnWriteArrayList<RemoteMessageListener>()
+
   private val lock = Any()
   private var initial: RemoteMessageEvent? = null
   private var initialConsumed = false
+
+  /** Whether a developer's foreground listener is attached. A wrapper's own listener does not count. */
+  val hasForegroundHandler: Boolean get() = foreground.any { it !in wrapperForeground }
+
+  fun addForeground(listener: RemoteMessageListener, isHandler: Boolean) {
+    // Mark a wrapper before it is attached, so it never counts as a handler in between.
+    if (isHandler) wrapperForeground.remove(listener) else wrapperForeground.addIfAbsent(listener)
+    foreground.addIfAbsent(listener)
+  }
+
+  fun removeForeground(listener: RemoteMessageListener) {
+    foreground.remove(listener)
+    wrapperForeground.remove(listener)
+  }
 
   /** Returns the stored opening tap once, then null. */
   fun takeInitialNotification(): RemoteMessageEvent? = synchronized(lock) {
@@ -45,6 +61,7 @@ internal class MessageListenerRegistry {
 
   fun clear() {
     foreground.clear()
+    wrapperForeground.clear()
     background.clear()
     opened.clear()
     tokenRefresh.clear()

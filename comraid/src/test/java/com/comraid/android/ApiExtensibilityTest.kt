@@ -41,7 +41,7 @@ class ApiExtensibilityTest {
       .accentColor(0xFF112233.toInt())
       .build()
     assertEquals("https://x.test", base.apiBaseUrl)
-    assertFalse(base.displayForegroundNotifications)
+    assertEquals(false, base.displayForegroundNotifications)
     val changed = base.toBuilder().defaultChannelName("Alerts").build()
     assertEquals("Alerts", changed.defaultChannelName)
     assertEquals(base.apiBaseUrl, changed.apiBaseUrl)
